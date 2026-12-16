@@ -1,21 +1,20 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.0.0 → 1.1.0 (MINOR)
+Version change: 1.1.0 → 1.2.0 (MINOR)
 Modified principles:
-  - I. TypeScript Strict Mode → II. TypeScript Strict Mode & Validation
-  - II. Next.js App Router First → absorbed into I. Architecture & Folder Isolation
-  - III. Feature-Based Folder Isolation → I. Architecture & Folder Isolation
-  - IV. Tailwind CSS and Shared UI Components → VI. Styling with Tailwind CSS & shadcn/ui
-  - V. npm Package Management → VII. npm Package Management
+  - V. Database Schema Management → V. Database Schema Management & Connection Pooling
+    (added mandatory Supavisor pooling contract: DATABASE_URL on port 6543 with
+    ?pgbouncer=true for runtime queries, DIRECT_URL on port 5432 for migrations)
 Added principles:
-  - III. Server-First Mutations & Standardized Action Contract
-  - IV. Authentication & Authorization
-  - V. Database Schema Management
+  - VIII. Serverless-Safe Storage (NON-NEGOTIABLE)
 Added sections:
-  - Naming & Code Conventions (replaces generic Technology Constraints)
-  - Development Workflow & Quality Gates (replaces Development Workflow & Collaboration)
-Removed sections: Technology Constraints, Development Workflow & Collaboration (superseded)
+  - Deployment & Hosting Constraints (Vercel hosting, pooled runtime connections,
+    ephemeral filesystem, build gate)
+Modified sections:
+  - Development Workflow & Quality Gates (build gate now explicitly blocks merges
+    to `main`)
+Removed sections: None
 Deferred items: None
 -->
 
@@ -68,15 +67,28 @@ the session and required role server-side before executing.
 
 Rationale: server-enforced RBAC prevents privilege escalation even when clients are compromised.
 
-### V. Database Schema Management (NON-NEGOTIABLE)
+### V. Database Schema Management & Connection Pooling (NON-NEGOTIABLE)
 
 The database MUST be Supabase (PostgreSQL) accessed through Prisma ORM using
 `prisma/schema.prisma`. All schema changes MUST be made in `prisma/schema.prisma` and accompanied by
 committed Prisma migrations; ad hoc schema edits outside migrations MUST NOT be used. Queries MUST
 use Prisma's type-safe client.
 
-Rationale: a single schema source with committed migrations produces readable diffs and reproducible
-database state across environments.
+Because the application runs in a serverless environment, Prisma MUST connect through Supabase's
+Supavisor connection pooler in two explicitly separated roles:
+
+- `DATABASE_URL` MUST be the pooled Supavisor connection on port `6543` with `?pgbouncer=true`
+  appended. It MUST be the connection used by the runtime Prisma client for all application queries.
+- `DIRECT_URL` MUST be the direct (non-pooled) connection on port `5432`. It MUST be used only by
+  Prisma Migrate and schema/introspection commands, and MUST NOT be used by runtime query paths.
+
+`prisma/schema.prisma` MUST declare both `url = env("DATABASE_URL")` and
+`directUrl = env("DIRECT_URL")` in the datasource block. Migrations MUST NOT be executed against the
+pooled port `6543` connection. Neither connection string may be committed.
+
+Rationale: serverless functions open many short-lived connections; Supavisor pooling prevents
+connection exhaustion, while a distinct direct connection keeps migrations deterministic and avoids
+pgbouncer-incompatible statements.
 
 ### VI. Styling with Tailwind CSS & shadcn/ui
 
@@ -97,6 +109,22 @@ pull request and kept minimal. Scripts MUST be run through `npm run <script>`.
 Rationale: a single lockfile and toolchain eliminates environment drift and conflicting lockfile
 changes across the team.
 
+### VIII. Serverless-Safe Storage (NON-NEGOTIABLE)
+
+The deployment target is Vercel, whose filesystem is ephemeral and non-writable for persistence.
+Application code MUST NOT write to the local disk, either at runtime or during request handling;
+this includes `fs` write operations, temporary upload directories, and writes under `public/`,
+`.next/`, or `/tmp` that are expected to survive beyond the current invocation.
+
+All file and image uploads MUST be stored in Supabase Storage and accessed through the Supabase
+client. Upload paths, bucket names, and access policies MUST be defined explicitly, and private
+assets MUST be served via signed URLs rather than public links. Any persisted binary or blob content
+MUST be referenced by a stored URL or storage key, never by a local file path.
+
+Rationale: serverless invocations do not share disk state and may run on different instances, so
+disk-persisted files are silently lost; a single managed object store keeps uploads durable and
+access-controlled.
+
 ## Naming & Code Conventions
 
 - Files and folders MUST use `kebab-case`.
@@ -111,6 +139,9 @@ changes across the team.
 
 - Definition of Done: `npm run lint` and `npm run build` MUST pass with zero errors before any pull
   request is merged.
+- Build gate: `npm run build` MUST succeed locally on the contributor's machine before a pull
+  request is merged to `main`. A merge to `main` with a failing or unverified build MUST NOT occur,
+  and pre-existing failures MUST be fixed rather than bypassed.
 - Git workflow: contributors MUST NEVER push directly to `main`. Work MUST be done on
   `feat/<feature-name>` or `fix/<issue-name>` branches and MUST receive at least one teammate PR
   review before merging.
@@ -120,6 +151,22 @@ changes across the team.
   and MUST keep public contracts backward compatible.
 - Environment secrets MUST NOT be committed; local configuration uses `.env.local` with documented
   example variables.
+
+## Deployment & Hosting Constraints
+
+- Hosting: the application MUST be deployable to Vercel as a serverless environment. Code MUST NOT
+  assume a long-lived process, in-memory state across invocations, background workers, or a
+  persistent local filesystem.
+- Database connections: runtime queries MUST use the pooled `DATABASE_URL` (Supavisor, port `6543`,
+  `?pgbouncer=true`); Prisma Migrate and introspection MUST use `DIRECT_URL` (port `5432`), per
+  Principle V.
+- Storage: all file and image uploads MUST use Supabase Storage; local disk writes are forbidden,
+  per Principle VIII.
+- Environment configuration: deployment variables (`DATABASE_URL`, `DIRECT_URL`, Supabase URL and
+  keys) MUST be configured in the Vercel project settings and MUST NOT be committed to the
+  repository.
+- Build gate: `npm run build` MUST succeed locally before any pull request is merged to `main`, per
+  the Development Workflow & Quality Gates section.
 
 ## Governance
 
@@ -131,4 +178,4 @@ and wording fixes. All pull requests MUST verify compliance with these principle
 MUST be explicitly justified in review. Stack or architecture changes MUST be recorded by amending
 this constitution before implementation.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 1.2.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
