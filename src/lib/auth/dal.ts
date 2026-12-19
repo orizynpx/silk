@@ -3,7 +3,7 @@ import {
   Role,
   VerificationStatus,
 } from "@prisma/client";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -208,7 +208,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   }
 
   if (result.status === "invalid_role") {
-    redirect("/login?pesan=akses-ditolak");
+    forbidden();
   }
 
   if (result.status === "unauthenticated") {
