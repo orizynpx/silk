@@ -1,19 +1,18 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.1.0 → 1.2.0 (MINOR)
+Version change: 1.2.0 → 2.0.0 (MAJOR)
 Modified principles:
-  - V. Database Schema Management → V. Database Schema Management & Connection Pooling
-    (added mandatory Supavisor pooling contract: DATABASE_URL on port 6543 with
-    ?pgbouncer=true for runtime queries, DIRECT_URL on port 5432 for migrations)
-Added principles:
-  - VIII. Serverless-Safe Storage (NON-NEGOTIABLE)
-Added sections:
-  - Deployment & Hosting Constraints (Vercel hosting, pooled runtime connections,
-    ephemeral filesystem, build gate)
-Modified sections:
-  - Development Workflow & Quality Gates (build gate now explicitly blocks merges
-    to `main`)
+  - III. Server-First Mutations & Standardized Action Contract
+    (added narrowly scoped, authorized read-only binary file-delivery
+    Route Handler exception under src/app/api/files/ and
+    src/app/api/applications/)
+  - VIII. Serverless-Safe Storage
+    (added authorization-checked, non-caching server route streaming
+    alternative to signed download URLs; no public object URLs exposed)
+Added principles: None
+Added sections: None
+Modified sections: None
 Removed sections: None
 Deferred items: None
 -->
@@ -50,7 +49,13 @@ validation consistent.
 
 All internal data mutations MUST use Next.js Server Actions marked with `"use server"` and validated
 with Zod. Route Handlers under `src/app/api/` MUST be used only for external webhooks or
-third-party callbacks. Every Server Action MUST return the discriminated contract
+third-party callbacks, except for a narrowly scoped, documented read-only binary-delivery
+exception: authenticated GET Route Handlers under `src/app/api/files/` and
+`src/app/api/applications/` MAY stream attachment, whole-application ZIP, and avatar bytes when
+required HTTP status/header semantics (200/302/403/404, original filename, private caching) cannot
+be delivered by a Server Action. Such handlers MUST perform server-side authorization on every
+request, MUST NOT mutate application data, and MUST be justified in the feature plan's Complexity
+Tracking table. Every Server Action MUST return the discriminated contract
 `{ success: true, data: T } | { success: false, error: string }`. Server Actions MUST NEVER leak raw
 database exceptions, stack traces, or internal error details to the client; errors MUST be mapped to
 safe user-facing messages.
@@ -118,8 +123,12 @@ this includes `fs` write operations, temporary upload directories, and writes un
 
 All file and image uploads MUST be stored in Supabase Storage and accessed through the Supabase
 client. Upload paths, bucket names, and access policies MUST be defined explicitly, and private
-assets MUST be served via signed URLs rather than public links. Any persisted binary or blob content
-MUST be referenced by a stored URL or storage key, never by a local file path.
+assets MUST be served via signed URLs rather than public links, or alternatively streamed by
+authorization-checked, non-caching server route handlers under the Principle III read-only
+binary-delivery exception using the server-only Supabase client after application-level
+authorization. No public object URL MAY be exposed; route-served responses MUST set
+`Cache-Control: private, no-store`. Any persisted binary or blob content MUST be referenced by a
+stored URL or storage key, never by a local file path.
 
 Rationale: serverless invocations do not share disk state and may run on different instances, so
 disk-persisted files are silently lost; a single managed object store keeps uploads durable and
@@ -178,4 +187,4 @@ and wording fixes. All pull requests MUST verify compliance with these principle
 MUST be explicitly justified in review. Stack or architecture changes MUST be recorded by amending
 this constitution before implementation.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 2.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-19

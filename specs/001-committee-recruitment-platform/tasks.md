@@ -46,7 +46,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Data layer
 
-- [ ] T008 Create `prisma/schema.prisma` with the datasource `url = env("DATABASE_URL")` / `directUrl = env("DIRECT_URL")` and every model/enum from `data-model.md`, encoding constraints for `User.id/name/username/email/authEmail/role/avatarStorageKey/blockedAt/blockReason`, `StudentProfile.nim/faculty/studyProgram/entryYear/bio/lastSyncedAt`, `OrganizationProfile.level/description/verificationStatus/verifiedAt/official`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`, `Experience.title/description`, `Skill.name/normalizedName/blacklisted/seeded`, `UserSkill(userId, skillId)`, `Event.name/description/eventDate/createdById`, `EventOrganizer.role`, `Vacancy.division/description/status`, `VacancySkill(vacancyId, skillId)`, `VacancyApplication.status/interviewScheduledAt/interviewTimezone/interviewFormat/interviewLocation/feedback`, `DocumentAttachment.storageKey/originalFilename/mimeType/sizeBytes`, `PasswordResetToken.tokenHash/expiresAt/usedAt/invalidatedAt`, `AuditLogEntry.actorId/actorName/action/targetType/targetId/metadata`, and `LoginAttempt.identifier/ip/failedCount/windowStartedAt/lockedUntil` (data-model.md)
+- [ ] T008 Create `prisma/schema.prisma` with the datasource `url = env("DATABASE_URL")` / `directUrl = env("DIRECT_URL")` and every model/enum from `data-model.md`, encoding constraints for `User.authUserId`, `User.id/name/username/email/authEmail/role/avatarStorageKey/blockedAt/blockReason`, `StudentProfile.userId/nim/faculty/studyProgram/entryYear/bio/lastSyncedAt`, `OrganizationProfile.userId/level/description/verificationStatus/verifiedAt/official`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`, `Experience.title/description`, `Skill.name/normalizedName/blacklisted/seeded`, `UserSkill(userId, skillId)`, `Event.name/description/eventDate/createdById`, `EventOrganizer.eventId/userId/role`, `Vacancy.division/description/status`, `VacancySkill(vacancyId, skillId)`, `VacancyApplication.vacancyId/status/interviewScheduledAt/interviewTimezone/interviewFormat/interviewLocation/feedback`, `DocumentAttachment.storageKey/originalFilename/mimeType/sizeBytes`, `PasswordResetToken.tokenHash/expiresAt/usedAt/invalidatedAt`, `AuditLogEntry.actorId/actorName/action/targetType/targetId/metadata`, and `LoginAttempt.identifier/ip/failedCount/windowStartedAt/lockedUntil` (data-model.md)
 - [ ] T009 Create the initial committed migration under `prisma/migrations/` adding DB-level rules not expressible in Prisma: partial unique index for one `creator` per event, partial unique active `PasswordResetToken` per user, `official ⇒ verified` check on `OrganizationProfile`, interview-field coherence check on `VacancyApplication`, and an append-only UPDATE/DELETE guard/trigger on `AuditLogEntry` (data-model.md `EventOrganizer.role`, `PasswordResetToken.usedAt`, `OrganizationProfile.official`, `VacancyApplication.interviewScheduledAt`, `AuditLogEntry.action`); run `npm run db:generate`
 - [ ] T010 Create `prisma/seed.ts` that provisions the single admin from `SEED_ADMIN_*` env vars and seeds common skill tags with `seeded = true` (data-model.md `User.role`, `User.username`, `User.authEmail`, `Skill.normalizedName`, `Skill.seeded`), and is idempotent so no second admin can be created
 
@@ -85,7 +85,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 ### Implementation for User Story 1
 
 - [ ] T027 [US1] Implement `src/features/students/schemas.ts` with the roster row schema and result types for NIM (≤15), name (≤255), optional email, faculty (≤100), study program (≤100), and optional entry year (1900–2100) (data-model.md `StudentProfile.nim`, `StudentProfile.faculty`, `StudentProfile.studyProgram`, `StudentProfile.entryYear`, `User.name`, `User.email`)
-- [ ] T028 [US1] Implement `src/features/students/sync.ts`: parse roster bytes, create missing student `User` + `StudentProfile` with synthetic `authEmail` and no password, update identity fields by NIM only, skip rows on conflict, persist `StudentSyncRun` counts/conflicts, write `student_sync.completed` audit, and compensate on failure (data-model.md `User.username/authEmail/role`, `StudentProfile.lastSyncedAt`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`)
+- [ ] T028 [US1] Implement `src/features/students/sync.ts`: parse roster bytes, create missing student `User` (including `authUserId` linkage) + `StudentProfile` with synthetic `authEmail` and no password, update identity fields by NIM only, skip rows on conflict, persist `StudentSyncRun` counts/conflicts, write `student_sync.completed` audit, and compensate on failure (data-model.md `User.username/authEmail/role`, `User.authUserId`, `StudentProfile.userId/lastSyncedAt`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`)
 - [ ] T029 [US1] Implement `runStudentSync` in `src/features/students/actions.ts` consuming a roster upload ticket and returning the summary + Indonesian per-row reasons (contracts/actions.md, contracts/files-and-csv.md "Behavior")
 - [ ] T030 [US1] Build `src/app/(admin)/admin/student-sync/page.tsx` with template link, upload form, result summary, conflict table, and paginated sync history (10/page)
 - [ ] T031 [US1] Add a regression check in `tests/integration/no-self-registration.test.ts` asserting no student self-registration or account-creation path exists after removing legacy pages (FR-001, FR-057)
@@ -129,10 +129,10 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] Implement `src/features/organizations/schemas.ts` and the shared transition service `src/features/organizations/verification.ts` for create→pending, approve, unified reject (clear verified/official, keep account), profile-edit re-application, and official grant/revoke rules (data-model.md `OrganizationProfile.level/description/verificationStatus/verifiedAt/official`)
-- [ ] T041 [US3] Implement `registerOrganization` in `src/features/auth/actions.ts` creating the Supabase Auth user (`email_confirm: true`, no email) plus `User` and pending `OrganizationProfile` atomically with compensation and duplicate messages (data-model.md `User.name/username/email/authEmail/role`, `OrganizationProfile.level`)
+- [ ] T040 [US3] Implement `src/features/organizations/schemas.ts` and the shared transition service `src/features/organizations/verification.ts` for create→pending, approve, unified reject (clear verified/official, keep account), profile-edit re-application, official grant/revoke rules, and transactional audit emission inside the service for every decision (`organization.approved`, `organization.rejected`, `organization.official_granted`, `organization.official_revoked`) (data-model.md `OrganizationProfile.userId/level/description/verificationStatus/verifiedAt/official`, contracts/actions.md "Audit Actions Emitted")
+- [ ] T041 [US3] Implement `registerOrganization` in `src/features/auth/actions.ts` creating the Supabase Auth user (`email_confirm: true`, no email) plus `User` (including `authUserId` linkage) and pending `OrganizationProfile` atomically with compensation and duplicate messages (data-model.md `User.name/username/email/authEmail/role`, `User.authUserId`, `OrganizationProfile.userId/level`)
 - [ ] T042 [US3] Build `src/app/(auth)/register/organization/page.tsx` with name, username, email, password/confirmation, level, and optional description; sign in and redirect to `/organizer` on success
-- [ ] T043 [US3] Implement `updateOrganizationProfile` in `src/features/organizations/actions.ts` and the organization branch of `src/app/(common)/profile/page.tsx`, enforcing verified-preserves-official and rejected→pending rules and read-only username/email (FR-008, FR-018)
+- [ ] T043 [US3] Implement `updateOrganizationProfile` in `src/features/organizations/actions.ts` and the organization branch of `src/app/(common)/profile/page.tsx` (with avatar upload via the shared `updateAvatar`), enforcing verified-preserves-official and rejected→pending rules and read-only username/email (FR-008, FR-018)
 - [ ] T044 [US3] Add the organizer access gate to `src/app/(organizer)/layout.tsx` and guard helpers so pending/rejected organizations are blocked server-side with Indonesian explanations while students are treated as verified (FR-021)
 - [ ] T045 [US3] Implement event/vacancy official badge rendering via `src/components/shared/official-badge.tsx` wired to `src/lib/domain/official.ts` (no stored self-declared flag) (FR-022, FR-043)
 
@@ -155,7 +155,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 - [ ] T047 [US4] Implement `src/lib/auth/throttle.ts` with upsert-by-`(identifier, ip)` counters, 15-minute windows/lockouts, and success reset (data-model.md `LoginAttempt.identifier/ip/failedCount/windowStartedAt/lockedUntil`)
 - [ ] T048 [US4] Harden `login` in `src/features/auth/actions.ts`: trim/lowercase identifier, resolve `username|email` to `authEmail`, enforce throttle and blocked state before credentials, use Supabase password grant, and return the role dashboard redirect (FR-009, FR-010, FR-012)
 - [ ] T049 [US4] Wire `src/proxy.ts` + `src/lib/auth/dal.ts` for `/` redirect, role landing redirects, blocked sign-out with reason, and 403 handling for unknown/tampered roles (FR-011, FR-012)
-- [ ] T050 [US4] Implement `changePassword` and `logout` in `src/features/auth/actions.ts` and their controls in `src/app/(common)/profile/page.tsx` and `src/components/shared/app-shell.tsx` (FR-013)
+- [ ] T050 [US4] Implement `changePassword` and `logout` in `src/features/auth/actions.ts` and their controls in `src/app/(common)/profile/page.tsx` and `src/components/shared/app-shell.tsx`; also implement the admin branch of `src/app/(common)/profile/page.tsx` with an admin-only profile update action allowing the single admin to edit only own name/avatar/password while username and email stay read-only (FR-013, FR-014, data-model.md `User.name/avatarStorageKey`)
 - [ ] T051 [US4] Create the minimal role landing pages `src/app/(student)/student/dashboard/page.tsx`, `src/app/(organizer)/organizer/page.tsx`, and `src/app/(admin)/admin/page.tsx` plus `src/app/forbidden.tsx` (403) so routing works before dashboard content lands
 
 **Checkpoint**: Every role has secure sign-in, lifecycle controls, and correct landing behavior.
@@ -190,7 +190,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 5
 
-- [ ] T056 [US5] Implement `updateStudentProfile` and `updateAvatar` in `src/features/students/actions.ts` with read-only academic fields, editable avatar/bio/entry year/username/email, uniqueness checks, and Supabase Auth email sync (data-model.md `StudentProfile.entryYear/bio`, `User.username/email/authEmail/avatarStorageKey`)
+- [ ] T056 [US5] Implement `updateStudentProfile` in `src/features/students/actions.ts` with read-only academic fields, editable avatar/bio/entry year/username/email, uniqueness checks, and Supabase Auth email sync (data-model.md `StudentProfile.userId/entryYear/bio`, `User.username/email/authEmail/avatarStorageKey`, `User.authUserId`), and move `updateAvatar` into `src/features/files/actions.ts` as a shared signed-in action usable by students, organizations, and admins (contracts/actions.md)
 - [ ] T057 [US5] Implement experience schemas and `createExperience`/`updateExperience`/`deleteExperience` in `src/features/students/actions.ts`, student-owner only (data-model.md `Experience.title/description`)
 - [ ] T058 [P] [US5] Build the shared `src/features/skills/skill-selector.tsx` client component and `searchSkillTags`/`addUserSkill`/`removeUserSkill` actions consuming `src/lib/domain/skills.ts` (contracts/actions.md "Skill Tag Actions")
 - [ ] T059 [US5] Build the student branch of `src/app/(common)/profile/page.tsx` with avatar upload flow, bio/entry-year form, login username/email fields, and experience CRUD UI
@@ -234,7 +234,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 7
 
-- [ ] T068 [US7] Implement `src/features/applications/schemas.ts` and `submitApplication` in `src/features/applications/actions.ts`: verify uploaded objects, enforce OPEN/date/own-event rules, create `pending` application plus `DocumentAttachment` rows in one transaction, and map unique-race failures to "Kamu sudah melamar lowongan ini" while cleaning up staged objects (data-model.md `VacancyApplication.applicantId/status`, `DocumentAttachment.storageKey/originalFilename/mimeType/sizeBytes`)
+- [ ] T068 [US7] Implement `src/features/applications/schemas.ts` and `submitApplication` in `src/features/applications/actions.ts`: verify uploaded objects, enforce OPEN/date/own-event rules, create `pending` application plus `DocumentAttachment` rows in one transaction relying on the DB unique `(vacancyId, applicantId)` pair to reject concurrent duplicates, and map unique-race failures to "Kamu sudah melamar lowongan ini" while cleaning up staged objects (data-model.md `VacancyApplication.vacancyId/applicantId/status`, `DocumentAttachment.storageKey/originalFilename/mimeType/sizeBytes`)
 - [ ] T069 [US7] Build `src/features/applications/application-form.tsx` with multi-file PDF selection and the direct-to-Storage ticket flow, wired into the vacancy detail page (contracts/files-and-csv.md "Upload Ticket Flow")
 - [ ] T070 [US7] Build `src/app/(student)/student/applications/page.tsx` ("Lamaran Saya") listing own applications 10/page with vacancy/event/status labels and detail links (FR-033)
 
@@ -339,7 +339,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 11
 
-- [ ] T093 [US11] Implement `src/features/events/team.ts` domain rules and `searchTeamCandidates`/`addTeamMember`/`removeTeamMember`/`changeTeamMemberRole` actions: ≥2-char search capped at 5 non-members matched by name or NIM, creator/self protections (data-model.md `EventOrganizer.role`, partial unique creator index)
+- [ ] T093 [US11] Implement `src/features/events/team.ts` domain rules and `searchTeamCandidates`/`addTeamMember`/`removeTeamMember`/`changeTeamMemberRole` actions: ≥2-char search capped at 5 non-members matched by name or NIM, creator/self protections, and reliance on the unique `(eventId, userId)` pair plus partial unique creator index (data-model.md `EventOrganizer.eventId/userId/role`)
 - [ ] T094 [US11] Build `src/app/(organizer)/organizer/events/[eventId]/team/page.tsx` with 10/page membership, search results, add-as-owner/manager, remove, and role switch controls
 - [ ] T095 [US11] Enforce creator/owner-only mutations and read-only visibility server-side in `src/features/events/team.ts` and the team UI in `src/app/(organizer)/organizer/events/[eventId]/team/page.tsx` (FR-026, FR-027)
 
@@ -359,8 +359,8 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 12
 
-- [ ] T097 [P] [US12] Implement `src/lib/domain/interview.ts` state rules: mandatory schedule/timezone(default WIB)/format/location while interviewing, clearing on leave, URL-only location rendering, plus the shared upcoming-interview query (data-model.md `VacancyApplication.interviewTimezone/interviewFormat/interviewLocation/feedback`)
-- [ ] T098 [US12] Implement `updateApplicationEvaluation` in `src/features/applications/actions.ts` with no transition restrictions, optional feedback (≤ configured text), ownership authorization, and transactional `application.updated` audit with `previousStatus`/`newStatus`/`feedbackPresence` (contracts/actions.md)
+- [ ] T097 [US12] Extend `src/lib/domain/interview.ts` with state rules: mandatory schedule/timezone(default WIB)/format/location while interviewing, clearing on leave, URL-only location rendering, consuming the shared upcoming-interview read model created by T072 rather than reimplementing it (data-model.md `VacancyApplication.interviewTimezone/interviewFormat/interviewLocation/feedback`)
+- [ ] T098 [US12] Implement `updateApplicationEvaluation` in `src/features/applications/actions.ts` with no transition restrictions, optional feedback per the canonical nullable field, ownership authorization, and transactional `application.updated` audit with `previousStatus`/`newStatus`/`feedbackPresence` (contracts/actions.md; data-model.md `VacancyApplication.feedback`, `AuditLogEntry.metadata`)
 - [ ] T099 [US12] Build `src/app/(organizer)/organizer/applications/page.tsx` and `src/app/(organizer)/organizer/vacancies/[vacancyId]/applications/page.tsx` (newest first, 10/page)
 - [ ] T100 [US12] Build `src/app/(organizer)/organizer/applications/[applicationId]/page.tsx` with applicant snapshot (academic or "belum dilengkapi", non-blacklisted skills, experiences, downloads) and the evaluation/interview form with WIB formatting
 - [ ] T101 [US12] Gate all review pages/actions under `src/app/(organizer)/organizer/applications/` and `src/features/applications/actions.ts` to owning-event organizers, allowing admins file download only with no review UI (FR-036, FR-037)
@@ -401,7 +401,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 ### Implementation for User Story 14
 
 - [ ] T106 [US14] Implement `src/features/dashboards/admin.ts` counts (students, organizations, official vs non-official events, applications, skills vs blacklisted) and the oldest-5 pending queue query
-- [ ] T107 [US14] Build `src/app/(admin)/admin/page.tsx` with stats cards and inline approve/reject wired to the shared organization transition service (FR-040)
+- [ ] T107 [US14] Build `src/app/(admin)/admin/page.tsx` with stats cards and inline approve/reject wired to the shared organization transition service that writes audit transactionally per T040 (FR-040, SC-007)
 
 **Checkpoint**: Admins have immediate platform health and moderation entry points.
 
@@ -419,7 +419,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Implementation for User Story 15
 
-- [ ] T109 [US15] Implement `approveOrganization`/`rejectOrganization`/`setOrganizationOfficial` in `src/features/admin/actions.ts` delegating to the shared transitions, auditing, and refusing official on non-verified (data-model.md `OrganizationProfile.verificationStatus/verifiedAt/official`)
+- [ ] T109 [US15] Implement `approveOrganization`/`rejectOrganization`/`setOrganizationOfficial` in `src/features/admin/actions.ts` delegating to the shared transitions (which emit the transactional audit entries per T040), refusing official on non-verified (data-model.md `OrganizationProfile.verificationStatus/verifiedAt/official`)
 - [ ] T110 [US15] Build `src/app/(admin)/admin/verifications/page.tsx`: pending newest first, 10/page, name/registration/level/description truncated at 150 chars, approve/reject
 - [ ] T111 [US15] Build `src/app/(admin)/admin/organizations/page.tsx`: all statuses, search/filter by status/name/level, 10/page, decisions, and official toggles for verified organizations (FR-042, FR-043)
 
@@ -519,7 +519,7 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 - **US3 (P1)**, **US4 (P1)**, **US20 (P1)**: depend only on Foundational; US4 extends the US2 login action and US3 reuses US4's role routing, so sequence US2 → US4 → US3 for the smoothest path.
 - **US5–US8 (P2)**: need student accounts/roles (US1, US4) and US19 for attachment/avatar delivery. US6 ranking is reused by US8; US7 creates applications consumed by US8 and US12.
 - **US19 (P2)**: independent of US5–US8 but needed by US5 (avatars) and US12/US17 (attachments).
-- **US9–US13 (P3)**: US10/US11/US12 depend on US9 (events); US12 depends on US7 (applications) and US19 (downloads); US13 depends on US9–US12 read models.
+- **US9–US13 (P3)**: US10/US11/US12 depend on US9 (events); US12 depends on US7 (applications), US8 (the shared upcoming-interview read model in `interview.ts`), and US19 (downloads); US13 depends on US9–US12 read models.
 - **US14–US18 (P4)**: US15 depends on US3's transitions; US16 depends on Foundational skills rules (and US5/US10 for links to exist); US17 depends on US2 (links), US9/US10 (deletion services), and US3; US18 validates audit coverage from all prior stories.
 
 ### Within Each User Story
