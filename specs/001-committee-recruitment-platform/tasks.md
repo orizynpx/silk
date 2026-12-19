@@ -80,15 +80,15 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Tests for User Story 1
 
-- [ ] T026 [P] [US1] Write failing integration tests for roster ingestion (create, update-by-NIM, conflicts, cross-account collisions, no deletes) in `tests/integration/student-sync.test.ts`
+- [x] T026 [P] [US1] Write failing integration tests for roster ingestion (create, update-by-NIM, conflicts, cross-account collisions, no deletes) in `tests/integration/student-sync.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T027 [US1] Implement `src/features/students/schemas.ts` with the roster row schema and result types for NIM (≤15), name (≤255), optional email, faculty (≤100), study program (≤100), and optional entry year (1900–2100) (data-model.md `StudentProfile.nim`, `StudentProfile.faculty`, `StudentProfile.studyProgram`, `StudentProfile.entryYear`, `User.name`, `User.email`)
-- [ ] T028 [US1] Implement `src/features/students/sync.ts`: parse roster bytes, create missing student `User` (including `authUserId` linkage) + `StudentProfile` with synthetic `authEmail` and no password, update identity fields by NIM only, skip rows on conflict, persist `StudentSyncRun` counts/conflicts, write `student_sync.completed` audit, and compensate on failure (data-model.md `User.username/authEmail/role`, `User.authUserId`, `StudentProfile.userId/lastSyncedAt`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`)
-- [ ] T029 [US1] Implement `runStudentSync` in `src/features/students/actions.ts` consuming a roster upload ticket and returning the summary + Indonesian per-row reasons (contracts/actions.md, contracts/files-and-csv.md "Behavior")
-- [ ] T030 [US1] Build `src/app/(admin)/admin/student-sync/page.tsx` with template link, upload form, result summary, conflict table, and paginated sync history (10/page)
-- [ ] T031 [US1] Add a regression check in `tests/integration/no-self-registration.test.ts` asserting no student self-registration or account-creation path exists after removing legacy pages (FR-001, FR-057)
+- [x] T027 [US1] Implement `src/features/students/schemas.ts` with the roster row schema and result types for NIM (≤15), name (≤255), optional email, faculty (≤100), study program (≤100), and optional entry year (1900–2100) (data-model.md `StudentProfile.nim`, `StudentProfile.faculty`, `StudentProfile.studyProgram`, `StudentProfile.entryYear`, `User.name`, `User.email`)
+- [x] T028 [US1] Implement `src/features/students/sync.ts`: parse roster bytes, create missing student `User` (including `authUserId` linkage) + `StudentProfile` with synthetic `authEmail` and no password, update identity fields by NIM only, skip rows on conflict, persist `StudentSyncRun` counts/conflicts, write `student_sync.completed` audit, and compensate on failure (data-model.md `User.username/authEmail/role`, `User.authUserId`, `StudentProfile.userId/lastSyncedAt`, `StudentSyncRun.createdCount/updatedCount/skippedCount/failedCount/conflicts`)
+- [x] T029 [US1] Implement `runStudentSync` in `src/features/students/actions.ts` consuming a roster upload ticket and returning the summary + Indonesian per-row reasons (contracts/actions.md, contracts/files-and-csv.md "Behavior")
+- [x] T030 [US1] Build `src/app/(admin)/admin/student-sync/page.tsx` with template link, upload form, result summary, conflict table, and paginated sync history (10/page)
+- [x] T031 [US1] Add a regression check in `tests/integration/no-self-registration.test.ts` asserting no student self-registration or account-creation path exists after removing legacy pages (FR-001, FR-057)
 
 **Checkpoint**: Students can be provisioned and re-synced safely; MVP account base exists.
 
@@ -102,16 +102,16 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Tests for User Story 2
 
-- [ ] T032 [P] [US2] Write failing integration tests for token issuance, single-use consumption, expiry, prior-link invalidation, and CLI admin reset in `tests/integration/password-links.test.ts`
+- [x] T032 [P] [US2] Write failing integration tests for token issuance, single-use consumption, expiry, prior-link invalidation, and CLI admin reset in `tests/integration/password-links.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T033 [P] [US2] Implement `src/lib/domain/password-reset.ts` with SHA-256 hashing, transactional issuance that invalidates prior active tokens, and conditional single-use consumption (data-model.md `PasswordResetToken.tokenHash/expiresAt/usedAt/invalidatedAt`)
-- [ ] T034 [US2] Implement `setPasswordFromToken` in `src/features/auth/actions.ts` to validate the token, atomically consume it, update the Supabase Auth password, sign the user in, and return the role-dashboard redirect (contracts/actions.md)
-- [ ] T035 [US2] Implement `issuePasswordResetLink` in `src/features/admin/actions.ts` for active non-admin users only, returning the copyable URL once and auditing `password_link.issued` (FR-005, FR-046)
-- [ ] T036 [US2] Create `scripts/admin-reset-link.ts` to issue the same single-use 1-hour link for the single admin, audit as CLI/system, and print the absolute `/reset-password/<token>` URL (contracts/actions.md "Admin password reset CLI")
-- [ ] T037 [US2] Build `src/app/(auth)/reset-password/[token]/page.tsx` with password + confirmation form, Indonesian invalid/expired/used messaging, and success redirect to the role dashboard
-- [ ] T038 [US2] Build the login surface `src/app/(auth)/login/page.tsx` + `src/features/auth/login-form.tsx` with a single "Username/Email" field, password field, "Masuk", organization signup link, and the "Lupa kata sandi? Hubungi admin." notice (FR-004, FR-058)
+- [x] T033 [P] [US2] Implement `src/lib/domain/password-reset.ts` with SHA-256 hashing, transactional issuance that invalidates prior active tokens, and conditional single-use consumption (data-model.md `PasswordResetToken.tokenHash/expiresAt/usedAt/invalidatedAt`)
+- [x] T034 [US2] Implement `setPasswordFromToken` in `src/features/auth/actions.ts` to validate the token, atomically consume it, update the Supabase Auth password, sign the user in, and return the role-dashboard redirect (contracts/actions.md)
+- [x] T035 [US2] Implement `issuePasswordResetLink` in `src/features/admin/actions.ts` for active non-admin users only, returning the copyable URL once and auditing `password_link.issued` (FR-005, FR-046)
+- [x] T036 [US2] Create `scripts/admin-reset-link.ts` to issue the same single-use 1-hour link for the single admin, audit as CLI/system, and print the absolute `/reset-password/<token>` URL (contracts/actions.md "Admin password reset CLI")
+- [x] T037 [US2] Build `src/app/(auth)/reset-password/[token]/page.tsx` with password + confirmation form, Indonesian invalid/expired/used messaging, and success redirect to the role dashboard
+- [x] T038 [US2] Build the login surface `src/app/(auth)/login/page.tsx` + `src/features/auth/login-form.tsx` with a single "Username/Email" field, password field, "Masuk", organization signup link, and the "Lupa kata sandi? Hubungi admin." notice (FR-004, FR-058)
 
 **Checkpoint**: Provisioned students and all non-admin users can set passwords and sign in through issued links.
 
@@ -148,15 +148,15 @@ Single Next.js 16 application: `src/app/` (App Router route groups), `src/featur
 
 ### Tests for User Story 4
 
-- [ ] T046 [P] [US4] Write failing integration tests for throttling (5 failures/15-minute lockout), blocked-account sign-out, role landing, and unknown-role 403 in `tests/integration/auth-lifecycle.test.ts`
+- [x] T046 [P] [US4] Write failing integration tests for throttling (5 failures/15-minute lockout), blocked-account sign-out, role landing, and unknown-role 403 in `tests/integration/auth-lifecycle.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T047 [US4] Implement `src/lib/auth/throttle.ts` with upsert-by-`(identifier, ip)` counters, 15-minute windows/lockouts, and success reset (data-model.md `LoginAttempt.identifier/ip/failedCount/windowStartedAt/lockedUntil`)
-- [ ] T048 [US4] Harden `login` in `src/features/auth/actions.ts`: trim/lowercase identifier, resolve `username|email` to `authEmail`, enforce throttle and blocked state before credentials, use Supabase password grant, and return the role dashboard redirect (FR-009, FR-010, FR-012)
-- [ ] T049 [US4] Wire `src/proxy.ts` + `src/lib/auth/dal.ts` for `/` redirect, role landing redirects, blocked sign-out with reason, and 403 handling for unknown/tampered roles (FR-011, FR-012)
-- [ ] T050 [US4] Implement `changePassword` and `logout` in `src/features/auth/actions.ts` and their controls in `src/app/(common)/profile/page.tsx` and `src/components/shared/app-shell.tsx`; also implement the admin branch of `src/app/(common)/profile/page.tsx` with an admin-only profile update action allowing the single admin to edit only own name/avatar/password while username and email stay read-only (FR-013, FR-014, data-model.md `User.name/avatarStorageKey`)
-- [ ] T051 [US4] Create the minimal role landing pages `src/app/(student)/student/dashboard/page.tsx`, `src/app/(organizer)/organizer/page.tsx`, and `src/app/(admin)/admin/page.tsx` plus `src/app/forbidden.tsx` (403) so routing works before dashboard content lands
+- [x] T047 [US4] Implement `src/lib/auth/throttle.ts` with upsert-by-`(identifier, ip)` counters, 15-minute windows/lockouts, and success reset (data-model.md `LoginAttempt.identifier/ip/failedCount/windowStartedAt/lockedUntil`)
+- [x] T048 [US4] Harden `login` in `src/features/auth/actions.ts`: trim/lowercase identifier, resolve `username|email` to `authEmail`, enforce throttle and blocked state before credentials, use Supabase password grant, and return the role dashboard redirect (FR-009, FR-010, FR-012)
+- [x] T049 [US4] Wire `src/proxy.ts` + `src/lib/auth/dal.ts` for `/` redirect, role landing redirects, blocked sign-out with reason, and 403 handling for unknown/tampered roles (FR-011, FR-012)
+- [x] T050 [US4] Implement `changePassword` and `logout` in `src/features/auth/actions.ts` and their controls in `src/app/(common)/profile/page.tsx` and `src/components/shared/app-shell.tsx`; also implement the admin branch of `src/app/(common)/profile/page.tsx` with an admin-only profile update action allowing the single admin to edit only own name/avatar/password while username and email stay read-only (FR-013, FR-014, data-model.md `User.name/avatarStorageKey`)
+- [x] T051 [US4] Create the minimal role landing pages `src/app/(student)/student/dashboard/page.tsx`, `src/app/(organizer)/organizer/page.tsx`, and `src/app/(admin)/admin/page.tsx` plus `src/app/forbidden.tsx` (403) so routing works before dashboard content lands
 
 **Checkpoint**: Every role has secure sign-in, lifecycle controls, and correct landing behavior.
 
