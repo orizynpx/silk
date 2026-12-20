@@ -1,10 +1,15 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { FieldSelect } from "@/components/ui/field-select";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { OrganizationLevel } from "@prisma/client";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { registerOrganization } from "@/features/auth/actions";
@@ -20,6 +25,11 @@ const LEVEL_OPTIONS: readonly OrganizationLevel[] = [
   OrganizationLevel.university,
 ];
 
+const LEVEL_SELECT_OPTIONS = LEVEL_OPTIONS.map((lvl) => ({
+  value: lvl,
+  label: ORGANIZATION_LEVEL_LABELS[lvl],
+}));
+
 export function RegisterOrganizationForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -28,6 +38,7 @@ export function RegisterOrganizationForm() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<RegisterOrganizationFormValues>({
     resolver: zodResolver(registerOrganizationSchema),
@@ -56,7 +67,7 @@ export function RegisterOrganizationForm() {
   }
 
   return (
-    <div className="w-full max-w-lg space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
+    <Card className="w-full max-w-lg p-6 sm:p-8 gap-6">
       <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
           Daftar Akun Organisasi
@@ -78,18 +89,17 @@ export function RegisterOrganizationForm() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="org-name"
             className="block text-sm font-medium text-foreground"
           >
             Nama Organisasi
-          </label>
-          <input
+          </Label>
+          <Input
             id="org-name"
             type="text"
             placeholder="Contoh: HMTI ULM"
             disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("name")}
           />
           {errors.name ? (
@@ -99,19 +109,18 @@ export function RegisterOrganizationForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="org-username"
               className="block text-sm font-medium text-foreground"
             >
               Username
-            </label>
-            <input
+            </Label>
+            <Input
               id="org-username"
               type="text"
               autoComplete="username"
               placeholder="hmti_ulm"
               disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("username")}
             />
             {errors.username ? (
@@ -122,19 +131,18 @@ export function RegisterOrganizationForm() {
           </div>
 
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="org-email"
               className="block text-sm font-medium text-foreground"
             >
               Email
-            </label>
-            <input
+            </Label>
+            <Input
               id="org-email"
               type="email"
               autoComplete="email"
               placeholder="hmti@ulm.ac.id"
               disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("email")}
             />
             {errors.email ? (
@@ -144,42 +152,38 @@ export function RegisterOrganizationForm() {
         </div>
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="org-level"
-            className="block text-sm font-medium text-foreground"
-          >
-            Tingkat Organisasi
-          </label>
-          <select
-            id="org-level"
-            disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-            {...register("level")}
-          >
-            {LEVEL_OPTIONS.map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {ORGANIZATION_LEVEL_LABELS[lvl]}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="level"
+            render={({ field }) => (
+              <FieldSelect
+                id="org-level"
+                label="Tingkat Organisasi"
+                name={field.name}
+                value={field.value}
+                onValueChange={field.onChange}
+                options={LEVEL_SELECT_OPTIONS}
+                disabled={isPending}
+              />
+            )}
+          />
           {errors.level ? (
             <p className="text-xs text-destructive">{errors.level.message}</p>
           ) : null}
         </div>
 
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="org-description"
             className="block text-sm font-medium text-foreground"
           >
             Deskripsi (Opsional)
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="org-description"
             rows={3}
             placeholder="Gambaran singkat organisasi kamu"
             disabled={isPending}
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("description")}
           />
           {errors.description ? (
@@ -191,18 +195,17 @@ export function RegisterOrganizationForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="org-password"
               className="block text-sm font-medium text-foreground"
             >
               Kata Sandi
-            </label>
-            <input
+            </Label>
+            <Input
               id="org-password"
               type="password"
               autoComplete="new-password"
               disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("password")}
             />
             {errors.password ? (
@@ -213,18 +216,17 @@ export function RegisterOrganizationForm() {
           </div>
 
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="org-confirm-password"
               className="block text-sm font-medium text-foreground"
             >
               Konfirmasi Kata Sandi
-            </label>
-            <input
+            </Label>
+            <Input
               id="org-confirm-password"
               type="password"
               autoComplete="new-password"
               disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("confirmPassword")}
             />
             {errors.confirmPassword ? (
@@ -249,6 +251,6 @@ export function RegisterOrganizationForm() {
           Masuk
         </Link>
       </div>
-    </div>
+    </Card>
   );
 }

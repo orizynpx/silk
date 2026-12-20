@@ -1,5 +1,8 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -91,19 +94,18 @@ export function EventForm({
       ) : null}
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="event-name"
           className="block text-sm font-medium text-foreground"
         >
           Nama Kegiatan
-        </label>
-        <input
+        </Label>
+        <Input
           id="event-name"
           type="text"
           maxLength={255}
           disabled={isPending}
           placeholder="Contoh: Seminar Nasional Teknologi 2026"
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("name")}
         />
         {errors.name ? (
@@ -112,18 +114,17 @@ export function EventForm({
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="event-date"
           className="block text-sm font-medium text-foreground"
         >
           Tanggal Kegiatan (WIB)
-        </label>
-        <input
+        </Label>
+        <Input
           id="event-date"
           type="date"
           min={minDate}
-          disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50 sm:max-w-xs"
+          disabled={isPending} className="sm:max-w-xs"
           {...register("eventDate")}
         />
         {errors.eventDate ? (
@@ -132,18 +133,17 @@ export function EventForm({
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="event-description"
           className="block text-sm font-medium text-foreground"
         >
           Deskripsi Kegiatan
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="event-description"
           rows={5}
           disabled={isPending}
           placeholder="Jelaskan tujuan, rangkaian acara, dan kebutuhan kepanitiaan."
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("description")}
         />
         {errors.description ? (

@@ -1,6 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { Pagination } from "@/components/shared/pagination";
@@ -70,14 +72,7 @@ async function OrganizerEventsContent({
   });
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -87,12 +82,10 @@ async function OrganizerEventsContent({
               Kelola kegiatan, tim penyelenggara, dan lowongan kepanitiaan.
             </p>
           </div>
-          <Link
-            href="/organizer/events/new"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
+          <Button render={<Link
+            href="/organizer/events/new" />}>
             Buat Kegiatan
-          </Link>
+          </Button>
         </div>
 
         {events.length === 0 ? (
@@ -100,12 +93,10 @@ async function OrganizerEventsContent({
             title="Belum ada kegiatan"
             description="Buat kegiatan pertama kamu untuk mulai membuka lowongan kepanitiaan."
             action={
-              <Link
-                href="/organizer/events/new"
-                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
+              <Button render={<Link
+                href="/organizer/events/new" />}>
                 Buat Kegiatan
-              </Link>
+              </Button>
             }
           />
         ) : (
@@ -115,9 +106,9 @@ async function OrganizerEventsContent({
               const myRole = event.organizers[0]?.role;
 
               return (
-                <article
+                <Card
                   key={event.id}
-                  className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -141,14 +132,12 @@ async function OrganizerEventsContent({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Link
-                      href={`/organizer/events/${event.id}`}
-                      className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-                    >
+                    <Button variant="outline" size="sm" render={<Link
+                      href={`/organizer/events/${event.id}`} />}>
                       Kelola
-                    </Link>
+                    </Button>
                   </div>
-                </article>
+                </Card>
               );
             })}
           </div>
@@ -156,18 +145,13 @@ async function OrganizerEventsContent({
 
         <Pagination basePath="/organizer/events" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function OrganizerEventsPage(props: OrganizerEventsPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar kegiatan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <OrganizerEventsContent {...props} />
     </Suspense>

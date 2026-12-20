@@ -1,9 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { FieldSelect } from "@/components/ui/field-select";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { VacancyStatus } from "@prisma/client";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { X } from "lucide-react";
@@ -30,6 +34,11 @@ interface VacancyFormProps {
   };
 }
 
+const STATUS_SELECT_OPTIONS = [
+  { value: VacancyStatus.OPEN, label: "Dibuka (OPEN)" },
+  { value: VacancyStatus.CLOSED, label: "Ditutup (CLOSED)" },
+] as const;
+
 export function VacancyForm({
   mode,
   eventId,
@@ -46,6 +55,7 @@ export function VacancyForm({
   const {
     register,
     handleSubmit,
+    control,
     setValue,
     formState: { errors },
   } = useForm<CreateVacancyFormValues>({
@@ -154,19 +164,18 @@ export function VacancyForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="vacancy-division"
               className="block text-sm font-medium text-foreground"
             >
               Divisi
-            </label>
-            <input
+            </Label>
+            <Input
               id="vacancy-division"
               type="text"
               maxLength={50}
               disabled={isPending}
               placeholder="Contoh: Desain & Dokumentasi"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("division")}
             />
             {errors.division ? (
@@ -177,21 +186,21 @@ export function VacancyForm({
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="vacancy-status"
-              className="block text-sm font-medium text-foreground"
-            >
-              Status Pendaftaran
-            </label>
-            <select
-              id="vacancy-status"
-              disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-              {...register("status")}
-            >
-              <option value={VacancyStatus.OPEN}>Dibuka (OPEN)</option>
-              <option value={VacancyStatus.CLOSED}>Ditutup (CLOSED)</option>
-            </select>
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <FieldSelect
+                  id="vacancy-status"
+                  label="Status Pendaftaran"
+                  name={field.name}
+                  value={field.value ?? VacancyStatus.OPEN}
+                  onValueChange={field.onChange}
+                  options={STATUS_SELECT_OPTIONS}
+                  disabled={isPending}
+                />
+              )}
+            />
             {errors.status ? (
               <p className="text-xs text-destructive">
                 {errors.status.message}
@@ -201,18 +210,17 @@ export function VacancyForm({
         </div>
 
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="vacancy-description"
             className="block text-sm font-medium text-foreground"
           >
             Deskripsi &amp; Tugas Divisi
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="vacancy-description"
             rows={5}
             disabled={isPending}
             placeholder="Jelaskan tanggung jawab, kualifikasi, dan ekspektasi untuk divisi ini."
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("description")}
           />
           {errors.description ? (
@@ -223,14 +231,14 @@ export function VacancyForm({
         </div>
 
         <div className="space-y-2">
-          <label
+          <Label
             htmlFor="vacancy-skill-input"
             className="block text-sm font-medium text-foreground"
           >
             Skill yang Dibutuhkan (Opsional)
-          </label>
+          </Label>
           <div className="flex gap-2">
-            <input
+            <Input
               id="vacancy-skill-input"
               type="text"
               maxLength={50}
@@ -243,8 +251,7 @@ export function VacancyForm({
                   addTag();
                 }
               }}
-              placeholder="Ketik skill lalu tekan Tambah (maks. 50 karakter)"
-              className="flex h-9 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+              placeholder="Ketik skill lalu tekan Tambah (maks. 50 karakter)" className="flex-1"
             />
             <Button
               type="button"
@@ -265,14 +272,16 @@ export function VacancyForm({
                   className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground"
                 >
                   {tag}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     aria-label={`Hapus skill ${tag}`}
                     onClick={() => removeTag(tag)}
-                    className="rounded-full p-0.5 hover:bg-muted"
+                    className="rounded-full"
                   >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>

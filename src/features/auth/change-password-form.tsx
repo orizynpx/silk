@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,18 +70,17 @@ export function ChangePasswordForm() {
       ) : null}
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="currentPassword"
           className="block text-sm font-medium text-foreground"
         >
           Kata Sandi Saat Ini
-        </label>
-        <input
+        </Label>
+        <Input
           id="currentPassword"
           type="password"
           autoComplete="current-password"
           disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("currentPassword")}
         />
         {errors.currentPassword ? (
@@ -90,18 +91,17 @@ export function ChangePasswordForm() {
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="newPassword"
           className="block text-sm font-medium text-foreground"
         >
           Kata Sandi Baru
-        </label>
-        <input
+        </Label>
+        <Input
           id="newPassword"
           type="password"
           autoComplete="new-password"
           disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("newPassword")}
         />
         {errors.newPassword ? (
@@ -112,18 +112,17 @@ export function ChangePasswordForm() {
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="confirmPassword"
           className="block text-sm font-medium text-foreground"
         >
           Konfirmasi Kata Sandi Baru
-        </label>
-        <input
+        </Label>
+        <Input
           id="confirmPassword"
           type="password"
           autoComplete="new-password"
           disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("confirmPassword")}
         />
         {errors.confirmPassword ? (

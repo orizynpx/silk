@@ -1,9 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { FieldSelect } from "@/components/ui/field-select";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { OrganizationLevel, VerificationStatus } from "@prisma/client";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,6 +27,11 @@ const LEVEL_OPTIONS: readonly OrganizationLevel[] = [
   OrganizationLevel.faculty,
   OrganizationLevel.university,
 ];
+
+const LEVEL_SELECT_OPTIONS = LEVEL_OPTIONS.map((lvl) => ({
+  value: lvl,
+  label: ORGANIZATION_LEVEL_LABELS[lvl],
+}));
 
 interface OrganizationProfileFormProps {
   initialName: string;
@@ -51,6 +60,7 @@ export function OrganizationProfileForm({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<UpdateOrganizationProfileFormValues>({
     resolver: zodResolver(updateOrganizationProfileSchema),
@@ -165,17 +175,16 @@ export function OrganizationProfileForm({
       ) : null}
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="org-profile-name"
           className="block text-sm font-medium text-foreground"
         >
           Nama Organisasi
-        </label>
-        <input
+        </Label>
+        <Input
           id="org-profile-name"
           type="text"
           disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("name")}
         />
         {errors.name ? (
@@ -185,75 +194,69 @@ export function OrganizationProfileForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="org-profile-username"
             className="block text-sm font-medium text-muted-foreground"
           >
             Username (hanya baca)
-          </label>
-          <input
+          </Label>
+          <Input
             id="org-profile-username"
             type="text"
             value={username}
             readOnly
-            disabled
-            className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+            disabled className="bg-muted text-muted-foreground"
           />
         </div>
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="org-profile-email"
             className="block text-sm font-medium text-muted-foreground"
           >
             Email (hanya baca)
-          </label>
-          <input
+          </Label>
+          <Input
             id="org-profile-email"
             type="email"
             value={email ?? "-"}
             readOnly
-            disabled
-            className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+            disabled className="bg-muted text-muted-foreground"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label
-          htmlFor="org-profile-level"
-          className="block text-sm font-medium text-foreground"
-        >
-          Tingkat Organisasi
-        </label>
-        <select
-          id="org-profile-level"
-          disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-          {...register("level")}
-        >
-          {LEVEL_OPTIONS.map((lvl) => (
-            <option key={lvl} value={lvl}>
-              {ORGANIZATION_LEVEL_LABELS[lvl]}
-            </option>
-          ))}
-        </select>
+        <Controller
+          control={control}
+          name="level"
+          render={({ field }) => (
+            <FieldSelect
+              id="org-profile-level"
+              label="Tingkat Organisasi"
+              name={field.name}
+              value={field.value}
+              onValueChange={field.onChange}
+              options={LEVEL_SELECT_OPTIONS}
+              disabled={isPending}
+            />
+          )}
+        />
         {errors.level ? (
           <p className="text-xs text-destructive">{errors.level.message}</p>
         ) : null}
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="org-profile-description"
           className="block text-sm font-medium text-foreground"
         >
           Deskripsi
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="org-profile-description"
           rows={4}
           disabled={isPending}
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("description")}
         />
         {errors.description ? (
@@ -264,12 +267,12 @@ export function OrganizationProfileForm({
       </div>
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="org-profile-avatar"
           className="block text-sm font-medium text-foreground"
         >
           Logo / Foto Profil (Opsional, maks. 5 MB)
-        </label>
+        </Label>
         <input
           id="org-profile-avatar"
           type="file"

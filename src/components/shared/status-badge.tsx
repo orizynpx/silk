@@ -3,6 +3,7 @@ import type {
   VacancyStatus,
   VerificationStatus,
 } from "@prisma/client";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 type KnownStatus = ApplicationStatus | VerificationStatus | VacancyStatus;
@@ -80,14 +81,11 @@ export function StatusBadge({ status, kind, className }: StatusBadgeProps) {
   const style = resolveBadgeStyle(status, kind);
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
-        style.classes,
-        className
-      )}
+    <Badge
+      variant="outline"
+      className={cn("rounded-full px-2.5 py-0.5", style.classes, className)}
     >
       {style.label}
-    </span>
+    </Badge>
   );
 }

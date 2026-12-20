@@ -1,28 +1,32 @@
 import { Suspense, type ReactNode } from "react";
 import { Role } from "@prisma/client";
+import { AppShell } from "@/components/shared/app-shell";
+import { PageLoading } from "@/components/shared/page-loading";
 import { requireRole } from "@/lib/auth/dal";
 
-async function OrganizerGate({ children }: { children: ReactNode }) {
+async function OrganizerShell({ children }: { children: ReactNode }) {
   // Ensures only organizations and students enter the organizer route group.
   // Pending/rejected organizations can view /organizer for status guidance,
   // while sub-routes (/organizer/events/**, /organizer/vacancies/**, etc.)
   // additionally enforce requireVerifiedOrganizerOrStudent().
-  await requireRole([Role.organization, Role.student]);
-  return <>{children}</>;
+  const user = await requireRole([Role.organization, Role.student]);
+  return (
+    <AppShell
+      user={{
+        name: user.name,
+        role: user.role,
+        organizesAnyEvent: user.organizesAnyEvent,
+      }}
+    >
+      {children}
+    </AppShell>
+  );
 }
 
-export default function OrganizerLayout({
-  children,
-}: Readonly<{ children: ReactNode }>) {
+export default function OrganizerLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memeriksa akses penyelenggara...
-        </div>
-      }
-    >
-      <OrganizerGate>{children}</OrganizerGate>
+    <Suspense fallback={<PageLoading />}>
+      <OrganizerShell>{children}</OrganizerShell>
     </Suspense>
   );
 }

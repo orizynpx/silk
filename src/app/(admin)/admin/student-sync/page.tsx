@@ -1,7 +1,9 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { requireRole } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { StudentSyncClient } from "@/features/students/student-sync-client";
@@ -30,7 +32,7 @@ function formatDateTimeId(date: Date): string {
 async function StudentSyncContent({
   searchParams,
 }: StudentSyncPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const resolvedParams = await searchParams;
   const requestedPage = parseSafePage(resolvedParams.page);
 
@@ -55,8 +57,7 @@ async function StudentSyncContent({
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-8">
+          <div className="space-y-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -67,13 +68,12 @@ async function StudentSyncContent({
               atau memperbarui akun mahasiswa tanpa pendaftaran mandiri.
             </p>
           </div>
-          <a
-            href="/templates/student-roster-template.csv"
-            download
-            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted"
+          <Button
+            variant="outline"
+            render={<a href="/templates/student-roster-template.csv" download />}
           >
             Unduh Template CSV
-          </a>
+          </Button>
         </div>
 
         <StudentSyncClient />
@@ -87,36 +87,36 @@ async function StudentSyncContent({
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3">Waktu (WIB)</th>
-                    <th className="px-4 py-3">File</th>
-                    <th className="px-4 py-3">Admin</th>
-                    <th className="px-4 py-3">Dibuat</th>
-                    <th className="px-4 py-3">Diperbarui</th>
-                    <th className="px-4 py-3">Dilewati</th>
-                    <th className="px-4 py-3">Gagal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table className="w-full text-left text-sm">
+                <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="px-4 py-3">Waktu (WIB)</TableHead>
+                    <TableHead className="px-4 py-3">File</TableHead>
+                    <TableHead className="px-4 py-3">Admin</TableHead>
+                    <TableHead className="px-4 py-3">Dibuat</TableHead>
+                    <TableHead className="px-4 py-3">Diperbarui</TableHead>
+                    <TableHead className="px-4 py-3">Dilewati</TableHead>
+                    <TableHead className="px-4 py-3">Gagal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {runs.map((run) => (
-                    <tr key={run.id}>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                    <TableRow key={run.id}>
+                      <TableCell className="px-4 py-3 whitespace-nowrap">
                         {formatDateTimeId(run.createdAt)} WIB
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 font-mono text-xs">
                         {run.fileName ?? "-"}
-                      </td>
-                      <td className="px-4 py-3">{run.actorName}</td>
-                      <td className="px-4 py-3">{run.createdCount}</td>
-                      <td className="px-4 py-3">{run.updatedCount}</td>
-                      <td className="px-4 py-3">{run.skippedCount}</td>
-                      <td className="px-4 py-3">{run.failedCount}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">{run.actorName}</TableCell>
+                      <TableCell className="px-4 py-3">{run.createdCount}</TableCell>
+                      <TableCell className="px-4 py-3">{run.updatedCount}</TableCell>
+                      <TableCell className="px-4 py-3">{run.skippedCount}</TableCell>
+                      <TableCell className="px-4 py-3">{run.failedCount}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
 
@@ -147,18 +147,13 @@ async function StudentSyncContent({
           ) : null}
         </section>
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminStudentSyncPage(props: StudentSyncPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat halaman sinkronisasi mahasiswa...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <StudentSyncContent {...props} />
     </Suspense>

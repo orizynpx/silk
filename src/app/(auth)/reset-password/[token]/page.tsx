@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Suspense } from "react";
 import { validatePasswordResetToken } from "@/lib/domain/password-reset";
@@ -13,20 +15,18 @@ async function ResetPasswordContent({ params }: ResetPasswordPageProps) {
 
   if (!validation.valid) {
     return (
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-center shadow-xs sm:p-8">
+      <Card className="w-full max-w-md p-6 text-center sm:p-8 gap-4">
         <h1 className="text-xl font-semibold text-card-foreground">
           Tautan Tidak Valid
         </h1>
         <p className="text-sm text-muted-foreground">{validation.message}</p>
         <div className="pt-2">
-          <Link
-            href="/login"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
+          <Button render={<Link
+            href="/login" />}>
             Kembali ke Halaman Masuk
-          </Link>
+          </Button>
         </div>
-      </div>
+      </Card>
     );
   }
 

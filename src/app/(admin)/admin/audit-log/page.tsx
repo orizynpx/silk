@@ -1,6 +1,7 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageLoading } from "@/components/shared/page-loading";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { requireRole } from "@/lib/auth/dal";
@@ -13,7 +14,7 @@ interface AdminAuditLogPageProps {
 }
 
 async function AdminAuditLogContent({ searchParams }: AdminAuditLogPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const requestedPage = parsePageParam(params.page);
 
@@ -23,8 +24,7 @@ async function AdminAuditLogContent({ searchParams }: AdminAuditLogPageProps) {
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Log Audit</h1>
           <p className="text-sm text-muted-foreground">
@@ -40,65 +40,60 @@ async function AdminAuditLogContent({ searchParams }: AdminAuditLogPageProps) {
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Waktu (WIB)</th>
-                  <th className="px-4 py-3">Aktor</th>
-                  <th className="px-4 py-3">Tindakan</th>
-                  <th className="px-4 py-3">Target</th>
-                  <th className="px-4 py-3">Detail</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Waktu (WIB)</TableHead>
+                  <TableHead className="px-4 py-3">Aktor</TableHead>
+                  <TableHead className="px-4 py-3">Tindakan</TableHead>
+                  <TableHead className="px-4 py-3">Target</TableHead>
+                  <TableHead className="px-4 py-3">Detail</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {items.map((entry) => (
-                  <tr key={entry.id}>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                  <TableRow key={entry.id}>
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateTimeId(entry.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 font-medium text-foreground">
                       {entry.actorName}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium text-foreground">
                         {entry.actionLabel}
                       </p>
                       <p className="font-mono text-xs text-muted-foreground">
                         {entry.action}
                       </p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">
                         {entry.targetType}
                       </span>
                       {entry.targetId ? (
                         <p className="font-mono">{entry.targetId}</p>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                       {entry.metadataSummary}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/audit-log" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminAuditLogPage(props: AdminAuditLogPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat log audit...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminAuditLogContent {...props} />
     </Suspense>

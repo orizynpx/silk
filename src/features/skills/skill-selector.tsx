@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useEffect, useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
@@ -97,7 +98,7 @@ export function SkillSelector({
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <input
+        <Input
           type="text"
           maxLength={50}
           value={input}
@@ -109,8 +110,7 @@ export function SkillSelector({
               handleAddFreeForm();
             }
           }}
-          placeholder={placeholder}
-          className="flex h-9 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+          placeholder={placeholder} className="flex-1"
         />
         <Button
           type="button"
@@ -134,15 +134,17 @@ export function SkillSelector({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {visibleSuggestions.map((item) => (
-              <button
+              <Button
                 key={item.id}
                 type="button"
+                variant="outline"
+                size="xs"
                 disabled={disabled || isPending}
                 onClick={() => handlePickSuggestion(item)}
-                className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                className="rounded-full"
               >
                 + {item.name}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -156,15 +158,17 @@ export function SkillSelector({
               className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground"
             >
               <span>{skill.name}</span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 aria-label={`Hapus skill ${skill.name}`}
                 disabled={disabled || isPending}
                 onClick={() => handleRemove(skill.id)}
-                className="rounded-full p-0.5 hover:bg-muted"
+                className="rounded-full"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             </span>
           ))}
         </div>

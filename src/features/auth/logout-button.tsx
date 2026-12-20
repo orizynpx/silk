@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/features/auth/actions";
@@ -9,11 +10,13 @@ import { logout } from "@/features/auth/actions";
 interface LogoutButtonProps {
   variant?: "outline" | "ghost" | "destructive";
   size?: "sm" | "default";
+  className?: string;
 }
 
 export function LogoutButton({
   variant = "outline",
   size = "sm",
+  className,
 }: LogoutButtonProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -37,8 +40,10 @@ export function LogoutButton({
       size={size}
       onClick={handleLogout}
       disabled={isPending}
+      className={className}
     >
-      {isPending ? "Keluar..." : "Keluar"}
+      <LogOut />
+      <span>{isPending ? "Keluar..." : "Keluar"}</span>
     </Button>
   );
 }

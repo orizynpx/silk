@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { COMMON_COPY } from "@/lib/copy";
@@ -11,7 +13,7 @@ interface VacancyCardProps {
 
 export function VacancyCard({ vacancy }: VacancyCardProps) {
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20">
+    <Card className="flex flex-col justify-between gap-4 p-5 transition-colors hover:border-foreground/20">
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -73,13 +75,11 @@ export function VacancyCard({ vacancy }: VacancyCardProps) {
       </div>
 
       <div className="flex items-center justify-end border-t border-border pt-3">
-        <Link
-          href={`/student/vacancies/${vacancy.id}`}
-          className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-        >
+        <Button size="sm" className="text-xs" render={<Link
+          href={`/student/vacancies/${vacancy.id}`} />}>
           Lihat Detail
-        </Link>
+        </Button>
       </div>
-    </article>
+    </Card>
   );
 }

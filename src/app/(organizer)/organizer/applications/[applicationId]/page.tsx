@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ApplicationStatus } from "@prisma/client";
 import { forbidden, notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
@@ -140,14 +142,7 @@ async function OrganizerApplicationDetailContent({
   const sp = application.applicant.studentProfile;
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
+          <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -170,7 +165,7 @@ async function OrganizerApplicationDetailContent({
           </Link>
         </div>
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+        <Card className="p-6 gap-4">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex items-start gap-4">
               <UserAvatar
@@ -197,12 +192,10 @@ async function OrganizerApplicationDetailContent({
               </div>
             </div>
 
-            <Link
-              href={`/portfolio/${application.applicant.username}`}
-              className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
-            >
+            <Button variant="outline" size="sm" className="shrink-0 text-xs" render={<Link
+              href={`/portfolio/${application.applicant.username}`} />}>
               Lihat Portofolio
-            </Link>
+            </Button>
           </div>
 
           {sp?.bio ? (
@@ -292,7 +285,7 @@ async function OrganizerApplicationDetailContent({
               </ul>
             )}
           </div>
-        </section>
+        </Card>
 
         {application.status === ApplicationStatus.interviewing &&
         application.interviewScheduledAt ? (
@@ -345,7 +338,6 @@ async function OrganizerApplicationDetailContent({
           initialInterviewLocation={application.interviewLocation}
         />
       </div>
-    </AppShell>
   );
 }
 
@@ -354,11 +346,7 @@ export default function OrganizerApplicationDetailPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat detail lamaran...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <OrganizerApplicationDetailContent {...props} />
     </Suspense>

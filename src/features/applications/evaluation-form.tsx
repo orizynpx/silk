@@ -1,9 +1,13 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { FieldSelect } from "@/components/ui/field-select";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ApplicationStatus, InterviewFormat } from "@prisma/client";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,6 +28,16 @@ const STATUS_OPTIONS: readonly ApplicationStatus[] = [
   ApplicationStatus.accepted,
   ApplicationStatus.rejected,
 ];
+
+const STATUS_SELECT_OPTIONS = STATUS_OPTIONS.map((st) => ({
+  value: st,
+  label: APPLICATION_STATUS_LABELS[st],
+}));
+
+const INTERVIEW_FORMAT_OPTIONS = Object.values(InterviewFormat).map((fmt) => ({
+  value: fmt,
+  label: INTERVIEW_FORMAT_LABELS[fmt],
+}));
 
 const TIMEZONE_OPTIONS = [
   { value: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
@@ -116,24 +130,21 @@ export function EvaluationForm({
       ) : null}
 
       <div className="space-y-1.5 sm:max-w-xs">
-        <label
-          htmlFor="eval-status"
-          className="block text-sm font-medium text-foreground"
-        >
-          Status Lamaran
-        </label>
-        <select
-          id="eval-status"
-          disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-          {...register("status")}
-        >
-          {STATUS_OPTIONS.map((st) => (
-            <option key={st} value={st}>
-              {APPLICATION_STATUS_LABELS[st]}
-            </option>
-          ))}
-        </select>
+        <Controller
+          control={control}
+          name="status"
+          render={({ field }) => (
+            <FieldSelect
+              id="eval-status"
+              label="Status Lamaran"
+              name={field.name}
+              value={field.value}
+              onValueChange={field.onChange}
+              options={STATUS_SELECT_OPTIONS}
+              disabled={isPending}
+            />
+          )}
+        />
         {errors.status ? (
           <p className="text-xs text-destructive">{errors.status.message}</p>
         ) : null}
@@ -147,81 +158,68 @@ export function EvaluationForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label
+              <Label
                 htmlFor="eval-interview-at"
                 className="block text-sm font-medium text-foreground"
               >
                 Tanggal &amp; Waktu
-              </label>
-              <input
+              </Label>
+              <Input
                 id="eval-interview-at"
                 type="datetime-local"
                 disabled={isPending}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
                 {...register("interviewScheduledAt")}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="eval-interview-tz"
-                className="block text-sm font-medium text-foreground"
-              >
-                Zona Waktu
-              </label>
-              <select
-                id="eval-interview-tz"
-                disabled={isPending}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-                {...register("interviewTimezone")}
-              >
-                {TIMEZONE_OPTIONS.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Controller
+              control={control}
+              name="interviewTimezone"
+              render={({ field }) => (
+                <FieldSelect
+                  id="eval-interview-tz"
+                  label="Zona Waktu"
+                  name={field.name}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={TIMEZONE_OPTIONS}
+                  disabled={isPending}
+                />
+              )}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="eval-interview-format"
-                className="block text-sm font-medium text-foreground"
-              >
-                Format Wawancara
-              </label>
-              <select
-                id="eval-interview-format"
-                disabled={isPending}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-                {...register("interviewFormat")}
-              >
-                <option value="">Pilih format...</option>
-                <option value={InterviewFormat.online}>
-                  {INTERVIEW_FORMAT_LABELS.online}
-                </option>
-                <option value={InterviewFormat.offline}>
-                  {INTERVIEW_FORMAT_LABELS.offline}
-                </option>
-              </select>
-            </div>
+            <Controller
+              control={control}
+              name="interviewFormat"
+              render={({ field }) => (
+                <FieldSelect
+                  id="eval-interview-format"
+                  label="Format Wawancara"
+                  name={field.name}
+                  value={field.value || null}
+                  onValueChange={field.onChange}
+                  options={INTERVIEW_FORMAT_OPTIONS}
+                  placeholder="Pilih format..."
+                  disabled={isPending}
+                />
+              )}
+            />
 
             <div className="space-y-1.5">
-              <label
+              <Label
                 htmlFor="eval-interview-location"
                 className="block text-sm font-medium text-foreground"
               >
                 Lokasi / Tautan Rapat
-              </label>
-              <input
+              </Label>
+              <Input
                 id="eval-interview-location"
                 type="text"
                 maxLength={2083}
                 disabled={isPending}
                 placeholder="https://meet.google.com/... atau Gedung A Ruang 201"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
                 {...register("interviewLocation")}
               />
             </div>
@@ -230,18 +228,17 @@ export function EvaluationForm({
       ) : null}
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="eval-feedback"
           className="block text-sm font-medium text-foreground"
         >
           Catatan / Feedback untuk Pelamar (Opsional)
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="eval-feedback"
           rows={4}
           disabled={isPending}
           placeholder="Berikan catatan atau masukan yang jelas kepada pelamar."
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("feedback")}
         />
       </div>

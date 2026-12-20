@@ -1,6 +1,7 @@
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import { Suspense } from "react";
 import { Role, VerificationStatus } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { requireRole } from "@/lib/auth/dal";
@@ -25,7 +26,7 @@ function truncateDescription(text: string | null): string {
 async function AdminVerificationsContent({
   searchParams,
 }: AdminVerificationsPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const requestedPage = parsePageParam(params.page);
 
@@ -60,8 +61,7 @@ async function AdminVerificationsContent({
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Verifikasi Organisasi
@@ -80,9 +80,9 @@ async function AdminVerificationsContent({
         ) : (
           <div className="grid gap-3">
             {pendingOrgs.map((org) => (
-              <article
+              <Card
                 key={org.id}
-                className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-start"
+                className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start"
               >
                 <div className="space-y-1.5">
                   <h2 className="text-base font-semibold text-card-foreground">
@@ -102,14 +102,13 @@ async function AdminVerificationsContent({
                   verificationStatus={org.verificationStatus}
                   official={org.official}
                 />
-              </article>
+              </Card>
             ))}
           </div>
         )}
 
         <Pagination basePath="/admin/verifications" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
@@ -118,11 +117,7 @@ export default function AdminVerificationsPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar verifikasi...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminVerificationsContent {...props} />
     </Suspense>

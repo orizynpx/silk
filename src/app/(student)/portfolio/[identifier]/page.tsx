@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -92,15 +94,8 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
   });
 
   return (
-    <AppShell
-      user={{
-        name: viewer.name,
-        role: viewer.role,
-        organizesAnyEvent: viewer.organizesAnyEvent,
-      }}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
-        <section className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-6 sm:flex-row sm:items-start">
+          <div className="mx-auto max-w-4xl space-y-6">
+        <Card className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
             <UserAvatar
               userId={student.id}
@@ -126,25 +121,23 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
           </div>
 
           {isOwner ? (
-            <Link
-              href="/profile"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
-            >
+            <Button variant="outline" className="shrink-0" render={<Link
+              href="/profile" />}>
               Ubah Profil
-            </Link>
+            </Button>
           ) : null}
-        </section>
+        </Card>
 
-        <section className="space-y-2 rounded-lg border border-border bg-card p-6">
+        <Card className="p-6 gap-2">
           <h2 className="text-base font-semibold text-card-foreground">
             Tentang
           </h2>
           <p className="whitespace-pre-line text-sm text-muted-foreground">
             {student.studentProfile.bio ?? "Belum ada bio yang ditambahkan."}
           </p>
-        </section>
+        </Card>
 
-        <section className="space-y-3 rounded-lg border border-border bg-card p-6">
+        <Card className="p-6 gap-3">
           <h2 className="text-base font-semibold text-card-foreground">
             Keahlian (Skill)
           </h2>
@@ -164,7 +157,7 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
               ))}
             </div>
           )}
-        </section>
+        </Card>
 
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">
@@ -179,9 +172,9 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
           ) : (
             <div className="grid gap-3">
               {experiences.map((exp) => (
-                <article
+                <Card
                   key={exp.id}
-                  className="rounded-lg border border-border bg-card p-5"
+                  className="p-5"
                 >
                   <h3 className="text-base font-semibold text-card-foreground">
                     {exp.title}
@@ -189,7 +182,7 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
                   <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
                     {exp.description}
                   </p>
-                </article>
+                </Card>
               ))}
             </div>
           )}
@@ -200,18 +193,13 @@ async function PortfolioContent({ params, searchParams }: PortfolioPageProps) {
           />
         </section>
       </div>
-    </AppShell>
   );
 }
 
 export default function StudentPortfolioPage(props: PortfolioPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat portofolio mahasiswa...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <PortfolioContent {...props} />
     </Suspense>

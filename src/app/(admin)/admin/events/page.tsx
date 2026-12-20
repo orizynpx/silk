@@ -1,7 +1,10 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Prisma, Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { Pagination } from "@/components/shared/pagination";
@@ -20,7 +23,7 @@ interface AdminEventsPageProps {
 }
 
 async function AdminEventsContent({ searchParams }: AdminEventsPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const requestedPage = parsePageParam(params.page);
@@ -69,8 +72,7 @@ async function AdminEventsContent({ searchParams }: AdminEventsPageProps) {
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Moderasi Kegiatan
@@ -86,26 +88,18 @@ async function AdminEventsContent({ searchParams }: AdminEventsPageProps) {
           action="/admin/events"
           className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4"
         >
-          <input
+          <Input
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Cari nama kegiatan atau pembuat..."
-            className="flex h-9 min-w-60 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            placeholder="Cari nama kegiatan atau pembuat..." className="min-w-60 flex-1"
           />
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Cari
-          </button>
+          <Button type="submit">Cari</Button>
           {query ? (
-            <Link
-              href="/admin/events"
-              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-            >
+            <Button variant="outline" render={<Link
+              href="/admin/events" />}>
               Reset
-            </Link>
+            </Button>
           ) : null}
         </form>
 
@@ -116,67 +110,62 @@ async function AdminEventsContent({ searchParams }: AdminEventsPageProps) {
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Kegiatan</th>
-                  <th className="px-4 py-3">Pembuat</th>
-                  <th className="px-4 py-3">Tanggal</th>
-                  <th className="px-4 py-3">Lowongan</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Kegiatan</TableHead>
+                  <TableHead className="px-4 py-3">Pembuat</TableHead>
+                  <TableHead className="px-4 py-3">Tanggal</TableHead>
+                  <TableHead className="px-4 py-3">Lowongan</TableHead>
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {events.map((ev) => {
                   const official = isEventOfficial(ev.createdBy);
                   return (
-                    <tr key={ev.id}>
-                      <td className="px-4 py-3">
+                    <TableRow key={ev.id}>
+                      <TableCell className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-foreground">
                             {ev.name}
                           </span>
                           <OfficialBadge official={official} />
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                         {ev.createdBy.name}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                         {formatCalendarDateId(ev.eventDate)}
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
                         {formatNumberId(ev._count.vacancies)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
                         <AdminDeleteButton
                           kind="event"
                           id={ev.id}
                           label={ev.name}
                         />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/events" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminEventsPage(props: AdminEventsPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar kegiatan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminEventsContent {...props} />
     </Suspense>

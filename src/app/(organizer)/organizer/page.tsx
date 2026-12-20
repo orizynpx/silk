@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role, VerificationStatus } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -36,14 +38,7 @@ async function OrganizerDashboardContent() {
     : null;
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -79,12 +74,10 @@ async function OrganizerDashboardContent() {
           </div>
 
           {isVerifiedOrStudent ? (
-            <Link
-              href="/organizer/events/new"
-              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
+            <Button render={<Link
+              href="/organizer/events/new" />}>
               Buat Kegiatan
-            </Link>
+            </Button>
           ) : null}
         </div>
 
@@ -116,27 +109,27 @@ async function OrganizerDashboardContent() {
         {dashboard ? (
           <>
             <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-border bg-card p-4">
+              <Card className="p-4">
                 <p className="text-xs text-muted-foreground">Total Kegiatan</p>
                 <p className="mt-1 text-2xl font-semibold">
                   {formatNumberId(dashboard.totalEvents)}
                 </p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
+              </Card>
+              <Card className="p-4">
                 <p className="text-xs text-muted-foreground">Lowongan Dibuka</p>
                 <p className="mt-1 text-2xl font-semibold">
                   {formatNumberId(dashboard.openVacancies)}
                 </p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
+              </Card>
+              <Card className="p-4">
                 <p className="text-xs text-muted-foreground">Total Lamaran</p>
                 <p className="mt-1 text-2xl font-semibold">
                   {formatNumberId(dashboard.totalApplications)}
                 </p>
-              </div>
+              </Card>
             </section>
 
-            <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+            <Card className="p-5 gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">Corong Seleksi</h2>
                 {dashboard.funnel.needsReview ? (
@@ -181,10 +174,10 @@ async function OrganizerDashboardContent() {
                   </p>
                 </div>
               </div>
-            </section>
+            </Card>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+              <Card className="p-5 gap-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-semibold">Kegiatan Saya</h2>
                   <Link
@@ -232,9 +225,9 @@ async function OrganizerDashboardContent() {
                     ))}
                   </ul>
                 )}
-              </section>
+              </Card>
 
-              <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+              <Card className="p-5 gap-3">
                 <h2 className="text-base font-semibold">Wawancara Mendatang</h2>
 
                 {dashboard.upcomingInterviews.length === 0 ? (
@@ -287,9 +280,9 @@ async function OrganizerDashboardContent() {
                     ))}
                   </ul>
                 )}
-              </section>
+              </Card>
 
-              <section className="space-y-3 rounded-lg border border-border bg-card p-5 lg:col-span-2">
+              <Card className="p-5 lg:col-span-2 gap-3">
                 <h2 className="text-base font-semibold">Kolaborator Tim</h2>
 
                 {dashboard.collaborators.length === 0 ? (
@@ -322,23 +315,18 @@ async function OrganizerDashboardContent() {
                     ))}
                   </ul>
                 )}
-              </section>
+              </Card>
             </div>
           </>
         ) : null}
       </div>
-    </AppShell>
   );
 }
 
 export default function OrganizerDashboardPage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat dashboard penyelenggara...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <OrganizerDashboardContent />
     </Suspense>

@@ -1,7 +1,7 @@
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { forbidden, notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validation";
@@ -41,14 +41,7 @@ async function NewVacancyContent({ params }: NewVacancyPageProps) {
   }
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="mx-auto max-w-2xl space-y-6">
+          <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -66,18 +59,13 @@ async function NewVacancyContent({ params }: NewVacancyPageProps) {
 
         <VacancyForm mode="create" eventId={event.id} />
       </div>
-    </AppShell>
   );
 }
 
 export default function NewVacancyPage(props: NewVacancyPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat formulir lowongan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <NewVacancyContent {...props} />
     </Suspense>

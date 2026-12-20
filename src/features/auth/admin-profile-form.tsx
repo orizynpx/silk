@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -76,17 +78,16 @@ export function AdminProfileForm({
       ) : null}
 
       <div className="space-y-1.5">
-        <label
+        <Label
           htmlFor="admin-name"
           className="block text-sm font-medium text-foreground"
         >
           Nama
-        </label>
-        <input
+        </Label>
+        <Input
           id="admin-name"
           type="text"
           disabled={isPending}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
           {...register("name")}
         />
         {errors.name ? (
@@ -96,35 +97,33 @@ export function AdminProfileForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="admin-username"
             className="block text-sm font-medium text-muted-foreground"
           >
             Username (hanya baca)
-          </label>
-          <input
+          </Label>
+          <Input
             id="admin-username"
             type="text"
             value={username}
             readOnly
-            disabled
-            className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+            disabled className="bg-muted text-muted-foreground"
           />
         </div>
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="admin-email"
             className="block text-sm font-medium text-muted-foreground"
           >
             Email (hanya baca)
-          </label>
-          <input
+          </Label>
+          <Input
             id="admin-email"
             type="email"
             value={email ?? "-"}
             readOnly
-            disabled
-            className="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+            disabled className="bg-muted text-muted-foreground"
           />
         </div>
       </div>

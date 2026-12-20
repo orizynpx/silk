@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { requireRole } from "@/lib/auth/dal";
@@ -22,14 +24,7 @@ async function StudentDashboardContent() {
   const data = await getStudentDashboardData(user.id);
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -40,57 +35,55 @@ async function StudentDashboardContent() {
               dan jadwal wawancara kamu.
             </p>
           </div>
-          <Link
-            href="/student/explore"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
+          <Button render={<Link
+            href="/student/explore" />}>
             Eksplorasi Lowongan
-          </Link>
+          </Button>
         </div>
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <div className="rounded-lg border border-border bg-card p-4">
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Total Lamaran</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.total)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">
               {APPLICATION_STATUS_LABELS.pending}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.pending)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">
               {APPLICATION_STATUS_LABELS.interviewing}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.interviewing)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">
               {APPLICATION_STATUS_LABELS.accepted}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.accepted)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">
               {APPLICATION_STATUS_LABELS.rejected}
             </p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.rejected)}
             </p>
-          </div>
+          </Card>
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+          <Card className="p-5 gap-3">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">
                 Rekomendasi Lowongan untuk Kamu
@@ -149,9 +142,9 @@ async function StudentDashboardContent() {
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+          <Card className="p-5 gap-3">
             <h2 className="text-base font-semibold">Wawancara Mendatang</h2>
 
             {data.upcomingInterviews.length === 0 ? (
@@ -203,9 +196,9 @@ async function StudentDashboardContent() {
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+          <Card className="p-5 gap-3">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">Lamaran Terbaru</h2>
               <Link
@@ -244,9 +237,9 @@ async function StudentDashboardContent() {
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-5">
+          <Card className="p-5 gap-3">
             <h2 className="text-base font-semibold">Catatan Penolakan</h2>
 
             {data.rejectionNotes.length === 0 ? (
@@ -273,21 +266,16 @@ async function StudentDashboardContent() {
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
         </div>
       </div>
-    </AppShell>
   );
 }
 
 export default function StudentDashboardPage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat dashboard mahasiswa...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <StudentDashboardContent />
     </Suspense>

@@ -1,7 +1,10 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Prisma, Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -19,7 +22,7 @@ interface AdminVacanciesPageProps {
 }
 
 async function AdminVacanciesContent({ searchParams }: AdminVacanciesPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const requestedPage = parsePageParam(params.page);
@@ -60,8 +63,7 @@ async function AdminVacanciesContent({ searchParams }: AdminVacanciesPageProps) 
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Moderasi Lowongan
@@ -77,26 +79,18 @@ async function AdminVacanciesContent({ searchParams }: AdminVacanciesPageProps) 
           action="/admin/vacancies"
           className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4"
         >
-          <input
+          <Input
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Cari nama divisi atau kegiatan..."
-            className="flex h-9 min-w-60 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            placeholder="Cari nama divisi atau kegiatan..." className="min-w-60 flex-1"
           />
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Cari
-          </button>
+          <Button type="submit">Cari</Button>
           {query ? (
-            <Link
-              href="/admin/vacancies"
-              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-            >
+            <Button variant="outline" render={<Link
+              href="/admin/vacancies" />}>
               Reset
-            </Link>
+            </Button>
           ) : null}
         </form>
 
@@ -107,64 +101,59 @@ async function AdminVacanciesContent({ searchParams }: AdminVacanciesPageProps) 
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Divisi / Kegiatan</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Pelamar</th>
-                  <th className="px-4 py-3">Dibuat</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Divisi / Kegiatan</TableHead>
+                  <TableHead className="px-4 py-3">Status</TableHead>
+                  <TableHead className="px-4 py-3">Pelamar</TableHead>
+                  <TableHead className="px-4 py-3">Dibuat</TableHead>
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {vacancies.map((vac) => (
-                  <tr key={vac.id}>
-                    <td className="px-4 py-3">
+                  <TableRow key={vac.id}>
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium text-foreground">
                         {vac.division}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {vac.event.name}
                       </p>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <StatusBadge status={vac.status} kind="vacancy" />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       {formatNumberId(vac._count.applications)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateTimeId(vac.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
                       <AdminDeleteButton
                         kind="vacancy"
                         id={vac.id}
                         label={`${vac.division} (${vac.event.name})`}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/vacancies" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminVacanciesPage(props: AdminVacanciesPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar lowongan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminVacanciesContent {...props} />
     </Suspense>

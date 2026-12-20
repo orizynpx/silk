@@ -1,7 +1,11 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { requireRole } from "@/lib/auth/dal";
@@ -27,7 +31,7 @@ const VALID_FILTERS = new Set<string>(["all", "active", "blacklisted"]);
 const VALID_SORTS = new Set<string>(["name", "students", "vacancies", "updated"]);
 
 async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const filter: AdminSkillFilter =
@@ -49,8 +53,7 @@ async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Moderasi Tag Skill
@@ -66,45 +69,38 @@ async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
           action="/admin/skills"
           className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4"
         >
-          <input
+          <Input
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Cari nama skill..."
-            className="flex h-9 min-w-52 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            placeholder="Cari nama skill..." className="min-w-52 flex-1"
           />
-          <select
+          <FilterSelect
             name="filter"
             defaultValue={filter}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="all">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="blacklisted">Diblokir</option>
-          </select>
-          <select
+            ariaLabel="Filter status skill"
+            options={[
+              { value: "all", label: "Semua Status" },
+              { value: "active", label: "Aktif" },
+              { value: "blacklisted", label: "Diblokir" },
+            ]}
+          />
+          <FilterSelect
             name="sort"
             defaultValue={sort}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="updated">Terakhir Diperbarui</option>
-            <option value="name">Nama (A-Z)</option>
-            <option value="students">Pemakaian Mahasiswa</option>
-            <option value="vacancies">Pemakaian Lowongan</option>
-          </select>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Terapkan
-          </button>
+            ariaLabel="Urutkan skill"
+            options={[
+              { value: "updated", label: "Terakhir Diperbarui" },
+              { value: "name", label: "Nama (A-Z)" },
+              { value: "students", label: "Pemakaian Mahasiswa" },
+              { value: "vacancies", label: "Pemakaian Lowongan" },
+            ]}
+          />
+          <Button type="submit">Terapkan</Button>
           {query || filter !== "all" || sort !== "updated" ? (
-            <Link
-              href="/admin/skills"
-              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-            >
+            <Button variant="outline" render={<Link href="/admin/skills" />}>
               Reset
-            </Link>
+            </Button>
           ) : null}
         </form>
 
@@ -115,21 +111,21 @@ async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Tag Skill</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Mahasiswa</th>
-                  <th className="px-4 py-3">Lowongan</th>
-                  <th className="px-4 py-3">Diperbarui</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Tag Skill</TableHead>
+                  <TableHead className="px-4 py-3">Status</TableHead>
+                  <TableHead className="px-4 py-3">Mahasiswa</TableHead>
+                  <TableHead className="px-4 py-3">Lowongan</TableHead>
+                  <TableHead className="px-4 py-3">Diperbarui</TableHead>
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {items.map((skill) => (
-                  <tr key={skill.id}>
-                    <td className="px-4 py-3">
+                  <TableRow key={skill.id}>
+                    <TableCell className="px-4 py-3">
                       <span className="font-medium text-foreground">
                         {skill.name}
                       </span>
@@ -138,8 +134,8 @@ async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
                           Bawaan
                         </span>
                       ) : null}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <span
                         className={
                           skill.blacklisted
@@ -149,44 +145,39 @@ async function AdminSkillsContent({ searchParams }: AdminSkillsPageProps) {
                       >
                         {skill.blacklisted ? "Diblokir" : "Aktif"}
                       </span>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       {formatNumberId(skill.studentUsageCount)}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       {formatNumberId(skill.vacancyUsageCount)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateTimeId(skill.updatedAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
                       <SkillModerationButton
                         skillId={skill.id}
                         skillName={skill.name}
                         blacklisted={skill.blacklisted}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/skills" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminSkillsPage(props: AdminSkillsPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar skill...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminSkillsContent {...props} />
     </Suspense>

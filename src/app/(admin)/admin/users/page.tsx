@@ -1,7 +1,11 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { OrganizationLevel, Prisma, Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { requireRole } from "@/lib/auth/dal";
@@ -34,7 +38,7 @@ function matchOrgLevelsByQuery(query: string): OrganizationLevel[] {
 }
 
 async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const tab = params.tab === "blocked" ? "blocked" : "active";
   const query = params.q?.trim() ?? "";
@@ -104,8 +108,7 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             Manajemen Pengguna
@@ -146,38 +149,32 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
           className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4"
         >
           <input type="hidden" name="tab" value={tab} />
-          <input
+          <Input
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Cari nama, username, email, NIM, atau tingkat organisasi..."
-            className="flex h-9 min-w-60 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            placeholder="Cari nama, username, email, NIM, atau tingkat organisasi..." className="min-w-60 flex-1"
           />
-          <select
+          <FilterSelect
             name="role"
             defaultValue={roleFilter ?? ""}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Semua Peran</option>
-            {Object.values(Role).map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Cari
-          </button>
+            ariaLabel="Filter peran pengguna"
+            options={[
+              { value: "", label: "Semua Peran" },
+              ...Object.values(Role).map((r) => ({
+                value: r,
+                label: ROLE_LABELS[r],
+              })),
+            ]}
+          />
+          <Button type="submit">Cari</Button>
           {query || roleFilter ? (
-            <Link
-              href={`/admin/users?tab=${tab}`}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
+            <Button
+              variant="outline"
+              render={<Link href={`/admin/users?tab=${tab}`} />}
             >
               Reset
-            </Link>
+            </Button>
           ) : null}
         </form>
 
@@ -188,27 +185,27 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Pengguna</th>
-                  <th className="px-4 py-3">Peran / Info</th>
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Pengguna</TableHead>
+                  <TableHead className="px-4 py-3">Peran / Info</TableHead>
                   {tab === "blocked" ? (
-                    <th className="px-4 py-3">Alasan Nonaktif</th>
+                    <TableHead className="px-4 py-3">Alasan Nonaktif</TableHead>
                   ) : null}
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-3 align-top">
+                  <TableRow key={u.id}>
+                    <TableCell className="px-4 py-3 align-top">
                       <p className="font-medium text-foreground">{u.name}</p>
                       <p className="font-mono text-xs text-muted-foreground">
                         @{u.username} &middot; {u.email ?? "-"}
                       </p>
-                    </td>
-                    <td className="px-4 py-3 align-top text-xs">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 align-top text-xs">
                       <span className="rounded-md bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
                         {ROLE_LABELS[u.role]}
                       </span>
@@ -222,41 +219,36 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
                           {ORGANIZATION_LEVEL_LABELS[u.organizationProfile.level]}
                         </p>
                       ) : null}
-                    </td>
+                    </TableCell>
                     {tab === "blocked" ? (
-                      <td className="px-4 py-3 align-top text-xs text-destructive">
+                      <TableCell className="px-4 py-3 align-top text-xs text-destructive">
                         {u.blockReason ?? "-"}
-                      </td>
+                      </TableCell>
                     ) : null}
-                    <td className="px-4 py-3 align-top">
+                    <TableCell className="px-4 py-3 align-top">
                       <UserModerationControls
                         userId={u.id}
                         userName={u.name}
                         role={u.role}
                         isBlocked={u.blockedAt !== null}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/users" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminUsersPage(props: AdminUsersPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar pengguna...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminUsersContent {...props} />
     </Suspense>

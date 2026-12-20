@@ -1,7 +1,7 @@
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { forbidden, notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { Pagination } from "@/components/shared/pagination";
 import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
 import {
@@ -83,14 +83,7 @@ async function EventTeamContent({ params, searchParams }: EventTeamPageProps) {
   });
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -125,18 +118,13 @@ async function EventTeamContent({ params, searchParams }: EventTeamPageProps) {
           meta={meta}
         />
       </div>
-    </AppShell>
   );
 }
 
 export default function EventTeamPage(props: EventTeamPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat tim penyelenggara...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <EventTeamContent {...props} />
     </Suspense>

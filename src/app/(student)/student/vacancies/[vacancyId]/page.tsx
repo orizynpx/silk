@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ApplicationStatus, Role, VacancyStatus } from "@prisma/client";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { requireRole } from "@/lib/auth/dal";
@@ -43,14 +45,7 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
     !detail.isViewerOrganizer;
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="mx-auto max-w-3xl space-y-6">
+          <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <Link
             href="/student/explore"
@@ -60,7 +55,7 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
           </Link>
         </div>
 
-        <article className="space-y-5 rounded-xl border border-border bg-card p-6">
+        <Card className="p-6 gap-5">
           <div className="space-y-2 border-b border-border pb-4">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
@@ -126,9 +121,9 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
               </p>
             )}
           </section>
-        </article>
+        </Card>
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-6">
+        <Card className="p-6 gap-4">
           <h2 className="text-lg font-semibold text-card-foreground">
             Status Pendaftaran
           </h2>
@@ -206,12 +201,18 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
                     <p className="text-xs font-semibold uppercase text-muted-foreground">
                       Dokumen Terlampir
                     </p>
-                    <a
-                      href={`/api/applications/${detail.existingApplication.id}/download`}
-                      className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs"
+                      render={
+                        <a
+                          href={`/api/applications/${detail.existingApplication.id}/download`}
+                        />
+                      }
                     >
                       Unduh Semua (ZIP)
-                    </a>
+                    </Button>
                   </div>
                   <ul className="space-y-1 text-sm">
                     {detail.existingApplication.attachments.map((att) => (
@@ -253,9 +254,8 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
           ) : canApply ? (
             <ApplicationForm vacancyId={detail.id} />
           ) : null}
-        </section>
+        </Card>
       </div>
-    </AppShell>
   );
 }
 
@@ -264,11 +264,7 @@ export default function StudentVacancyDetailPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat detail lowongan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <VacancyDetailContent {...props} />
     </Suspense>

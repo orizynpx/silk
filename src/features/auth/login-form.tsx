@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,7 +48,7 @@ export function LoginForm({ blockedReason, notice }: LoginFormProps) {
   }
 
   return (
-    <div className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
+    <Card className="w-full max-w-md p-6 sm:p-8 gap-6">
       <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
           Masuk ke SILK ULM
@@ -84,19 +87,18 @@ export function LoginForm({ blockedReason, notice }: LoginFormProps) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="identifier"
             className="block text-sm font-medium text-foreground"
           >
             Username/Email
-          </label>
-          <input
+          </Label>
+          <Input
             id="identifier"
             type="text"
             autoComplete="username"
             placeholder="NIM, username, atau email"
             disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("identifier")}
           />
           {errors.identifier ? (
@@ -107,19 +109,18 @@ export function LoginForm({ blockedReason, notice }: LoginFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="password"
             className="block text-sm font-medium text-foreground"
           >
             Kata Sandi
-          </label>
-          <input
+          </Label>
+          <Input
             id="password"
             type="password"
             autoComplete="current-password"
             placeholder="Masukkan kata sandi"
             disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("password")}
           />
           {errors.password ? (
@@ -146,6 +147,6 @@ export function LoginForm({ blockedReason, notice }: LoginFormProps) {
           </Link>
         </p>
       </div>
-    </div>
+    </Card>
   );
 }

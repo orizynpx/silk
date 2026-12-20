@@ -1,5 +1,8 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { EventOrganizerRole, Role } from "@prisma/client";
@@ -121,7 +124,7 @@ export function TeamManagerClient({
   return (
     <div className="space-y-6">
       {canManage ? (
-        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <Card className="p-5 gap-4">
           <div className="space-y-1">
             <h2 className="text-base font-semibold">Tambah Anggota Tim</h2>
             <p className="text-xs text-muted-foreground">
@@ -131,13 +134,12 @@ export function TeamManagerClient({
           </div>
 
           <form onSubmit={handleSearch} className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={isPending}
-              placeholder="Cari nama atau NIM..."
-              className="flex h-9 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
+              placeholder="Cari nama atau NIM..." className="flex-1"
             />
             <Button type="submit" size="sm" disabled={isPending}>
               {isPending ? "Mencari..." : "Cari"}
@@ -189,7 +191,7 @@ export function TeamManagerClient({
               ))}
             </ul>
           ) : null}
-        </section>
+        </Card>
       ) : (
         <div
           role="status"
@@ -202,43 +204,43 @@ export function TeamManagerClient({
       )}
 
       <section className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3">Nama</th>
-              <th className="px-4 py-3">Akun</th>
-              <th className="px-4 py-3">Peran Tim</th>
-              {canManage ? <th className="px-4 py-3 text-right">Aksi</th> : null}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+            <TableRow>
+              <TableHead className="px-4 py-3">Nama</TableHead>
+              <TableHead className="px-4 py-3">Akun</TableHead>
+              <TableHead className="px-4 py-3">Peran Tim</TableHead>
+              {canManage ? <TableHead className="px-4 py-3 text-right">Aksi</TableHead> : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {members.map((member) => {
               const isCreator =
                 member.organizerRole === EventOrganizerRole.creator;
               const isSelf = member.userId === currentUserId;
 
               return (
-                <tr key={member.id}>
-                  <td className="px-4 py-3 font-medium">
+                <TableRow key={member.id}>
+                  <TableCell className="px-4 py-3 font-medium">
                     {member.name}
                     {isSelf ? (
                       <span className="ml-1.5 text-xs text-muted-foreground">
                         (Kamu)
                       </span>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                     {member.userRole === Role.student
                       ? `Mahasiswa${member.nim ? ` · ${member.nim}` : ""}`
                       : "Organisasi"}
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
                     <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
                       {EVENT_ORGANIZER_ROLE_LABELS[member.organizerRole]}
                     </span>
-                  </td>
+                  </TableCell>
                   {canManage ? (
-                    <td className="px-4 py-3 text-right">
+                    <TableCell className="px-4 py-3 text-right">
                       {isCreator ? (
                         <span className="text-xs text-muted-foreground">
                           Tetap
@@ -274,13 +276,13 @@ export function TeamManagerClient({
                           ) : null}
                         </div>
                       )}
-                    </td>
+                    </TableCell>
                   ) : null}
-                </tr>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </section>
     </div>
   );

@@ -1,9 +1,23 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Role } from "@prisma/client";
-import { AppShellNav, type NavItem } from "@/components/shared/app-shell-nav";
+import { Sparkles } from "lucide-react";
+import { AppShellNav } from "@/components/shared/app-shell-nav";
+import { getInitials } from "@/components/shared/user-avatar";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { getRoleDashboardPath } from "@/lib/auth/dal";
+import {
+  Sidebar,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 
 export interface AppShellUser {
   name: string;
@@ -26,11 +40,11 @@ const ROLE_LABELS: Record<Role, string> = {
 export function getNavigationItems(
   role: Role,
   organizesAnyEvent = false
-): NavItem[] {
+): Array<{ href: string; label: string }> {
   switch (role) {
     case Role.student: {
-      const items: NavItem[] = [
-        { href: "/student/dashboard", label: "Dashboard", exact: true },
+      const items = [
+        { href: "/student/dashboard", label: "Dashboard" },
         { href: "/student/explore", label: "Eksplorasi" },
         { href: "/student/applications", label: "Lamaran Saya" },
       ];
@@ -42,14 +56,14 @@ export function getNavigationItems(
     }
     case Role.organization:
       return [
-        { href: "/organizer", label: "Dashboard", exact: true },
+        { href: "/organizer", label: "Dashboard" },
         { href: "/organizer/events", label: "Kegiatan" },
         { href: "/organizer/applications", label: "Lamaran" },
         { href: "/profile", label: "Profil" },
       ];
     case Role.admin:
       return [
-        { href: "/admin", label: "Dashboard", exact: true },
+        { href: "/admin", label: "Dashboard" },
         { href: "/admin/organizations", label: "Organisasi" },
         { href: "/admin/verifications", label: "Verifikasi" },
         { href: "/admin/student-sync", label: "Sinkronisasi Mahasiswa" },
@@ -64,47 +78,83 @@ export function getNavigationItems(
 }
 
 export function AppShell({ user, logoutSlot, children }: AppShellProps) {
-  const navItems = getNavigationItems(user.role, user.organizesAnyEvent);
   const homeHref = getRoleDashboardPath(user.role);
-  const resolvedLogout = logoutSlot ?? <LogoutButton />;
+  const resolvedLogout = logoutSlot ?? (
+    <LogoutButton
+      variant="ghost"
+      size="sm"
+      className="h-8 w-full justify-start gap-2 px-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+    />
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href={homeHref}
-              className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground"
-            >
-              <span>SILK ULM</span>
-              <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                {ROLE_LABELS[user.role]}
-              </span>
-            </Link>
-            <div className="flex items-center gap-2 lg:hidden">
-              <span className="max-w-36 truncate text-sm text-muted-foreground">
-                {user.name}
-              </span>
-              {resolvedLogout}
-            </div>
-          </div>
+    <SidebarProvider defaultOpen>
+      <Sidebar collapsible="icon" variant="sidebar">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="lg"
+                render={<Link href={homeHref} />}
+                tooltip="SILK ULM"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Sparkles className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5 leading-none">
+                  <span className="truncate font-semibold">SILK ULM</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
 
-          <div className="flex flex-1 items-center justify-between gap-4 lg:justify-end">
-            <AppShellNav items={navItems} />
-            <div className="hidden items-center gap-3 border-l border-border pl-4 lg:flex">
-              <span className="max-w-44 truncate text-sm font-medium text-foreground">
-                {user.name}
-              </span>
-              {resolvedLogout}
-            </div>
-          </div>
+        <AppShellNav
+          role={user.role}
+          organizesAnyEvent={user.organizesAnyEvent}
+        />
+
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="lg"
+                render={<Link href="/profile" />}
+                tooltip={user.name}
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+                  {getInitials(user.name)}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5 leading-none">
+                  <span className="truncate text-sm font-medium">
+                    {user.name}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>{resolvedLogout}</SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+
+      <SidebarInset>
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur md:px-6">
+          <SidebarTrigger className="-ml-1" />
+          <span className="text-sm font-medium text-muted-foreground">
+            Ruang kerja {ROLE_LABELS[user.role]}
+          </span>
+        </header>
+        <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+          {children}
         </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {children}
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

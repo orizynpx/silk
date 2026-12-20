@@ -1,7 +1,9 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { forbidden, notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Pagination } from "@/components/shared/pagination";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -88,14 +90,7 @@ async function VacancyApplicationsContent({
   });
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -120,44 +115,42 @@ async function VacancyApplicationsContent({
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Pelamar</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Waktu Masuk</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Pelamar</TableHead>
+                  <TableHead className="px-4 py-3">Status</TableHead>
+                  <TableHead className="px-4 py-3">Waktu Masuk</TableHead>
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {applications.map((app) => (
-                  <tr key={app.id}>
-                    <td className="px-4 py-3">
+                  <TableRow key={app.id}>
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium text-foreground">
                         {app.applicant.name}
                       </p>
                       <p className="font-mono text-xs text-muted-foreground">
                         {app.applicant.studentProfile?.nim ?? "-"}
                       </p>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <StatusBadge status={app.status} kind="application" />
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateTimeId(app.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/organizer/applications/${app.id}`}
-                        className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
-                      >
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
+                      <Button variant="outline" size="sm" className="text-xs" render={<Link
+                        href={`/organizer/applications/${app.id}`} />}>
                         Tinjau
-                      </Link>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
@@ -166,7 +159,6 @@ async function VacancyApplicationsContent({
           meta={meta}
         />
       </div>
-    </AppShell>
   );
 }
 
@@ -175,11 +167,7 @@ export default function VacancyApplicationsPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar pelamar...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <VacancyApplicationsContent {...props} />
     </Suspense>

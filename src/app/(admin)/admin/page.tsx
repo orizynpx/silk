@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role, VerificationStatus } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { requireRole } from "@/lib/auth/dal";
 import { ORGANIZATION_LEVEL_LABELS } from "@/lib/copy";
 import { formatDateId, formatNumberId } from "@/lib/datetime";
@@ -14,12 +16,11 @@ function truncate150(text: string | null): string {
 }
 
 async function AdminDashboardContent() {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const data = await getAdminDashboardData();
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -30,60 +31,58 @@ async function AdminDashboardContent() {
               organisasi tertua.
             </p>
           </div>
-          <Link
-            href="/admin/student-sync"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
+          <Button render={<Link
+            href="/admin/student-sync" />}>
             Sinkronisasi Mahasiswa
-          </Link>
+          </Button>
         </div>
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <div className="rounded-lg border border-border bg-card p-4">
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Mahasiswa</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.students)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Organisasi</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.organizations)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Kegiatan Resmi</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.officialEvents)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Kegiatan Non-Resmi</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.nonOfficialEvents)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Total Lamaran</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.applications)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Total Skill</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.totalSkills)}
             </p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
+          </Card>
+          <Card className="p-4">
             <p className="text-xs text-muted-foreground">Skill Diblokir</p>
             <p className="mt-1 text-2xl font-semibold">
               {formatNumberId(data.counts.blacklistedSkills)}
             </p>
-          </div>
+          </Card>
         </section>
 
-        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <Card className="p-5 gap-4">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold">
@@ -136,20 +135,15 @@ async function AdminDashboardContent() {
               ))}
             </ul>
           )}
-        </section>
+        </Card>
       </div>
-    </AppShell>
   );
 }
 
 export default function AdminDashboardPage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat dashboard admin...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminDashboardContent />
     </Suspense>

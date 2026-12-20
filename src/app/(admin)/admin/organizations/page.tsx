@@ -1,3 +1,8 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -6,7 +11,6 @@ import {
   Role,
   VerificationStatus,
 } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { Pagination } from "@/components/shared/pagination";
@@ -39,7 +43,7 @@ const VALID_LEVELS = new Set<string>(Object.values(OrganizationLevel));
 async function AdminOrganizationsContent({
   searchParams,
 }: AdminOrganizationsPageProps) {
-  const user = await requireRole([Role.admin]);
+  await requireRole([Role.admin]);
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const statusFilter =
@@ -98,8 +102,7 @@ async function AdminOrganizationsContent({
   });
 
   return (
-    <AppShell user={{ name: user.name, role: user.role }}>
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Organisasi</h1>
           <p className="text-sm text-muted-foreground">
@@ -113,50 +116,41 @@ async function AdminOrganizationsContent({
           action="/admin/organizations"
           className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4"
         >
-          <input
+          <Input
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Cari nama, username, atau email organisasi..."
-            className="flex h-9 min-w-56 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            placeholder="Cari nama, username, atau email organisasi..." className="min-w-56 flex-1"
           />
-          <select
+          <FilterSelect
             name="status"
             defaultValue={statusFilter ?? ""}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Semua Status</option>
-            {Object.values(VerificationStatus).map((st) => (
-              <option key={st} value={st}>
-                {VERIFICATION_STATUS_LABELS[st]}
-              </option>
-            ))}
-          </select>
-          <select
+            ariaLabel="Filter status verifikasi"
+            options={[
+              { value: "", label: "Semua Status" },
+              ...Object.values(VerificationStatus).map((st) => ({
+                value: st,
+                label: VERIFICATION_STATUS_LABELS[st],
+              })),
+            ]}
+          />
+          <FilterSelect
             name="level"
             defaultValue={levelFilter ?? ""}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Semua Tingkat</option>
-            {Object.values(OrganizationLevel).map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {ORGANIZATION_LEVEL_LABELS[lvl]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Filter
-          </button>
+            ariaLabel="Filter tingkat organisasi"
+            options={[
+              { value: "", label: "Semua Tingkat" },
+              ...Object.values(OrganizationLevel).map((lvl) => ({
+                value: lvl,
+                label: ORGANIZATION_LEVEL_LABELS[lvl],
+              })),
+            ]}
+          />
+          <Button type="submit">Filter</Button>
           {query || statusFilter || levelFilter ? (
-            <Link
-              href="/admin/organizations"
-              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-            >
+            <Button variant="outline" render={<Link href="/admin/organizations" />}>
               Reset
-            </Link>
+            </Button>
           ) : null}
         </form>
 
@@ -167,31 +161,31 @@ async function AdminOrganizationsContent({
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Organisasi</th>
-                  <th className="px-4 py-3">Tingkat</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Terdaftar</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full text-left text-sm">
+              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3">Organisasi</TableHead>
+                  <TableHead className="px-4 py-3">Tingkat</TableHead>
+                  <TableHead className="px-4 py-3">Status</TableHead>
+                  <TableHead className="px-4 py-3">Terdaftar</TableHead>
+                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {organizations.map((org) => (
-                  <tr key={org.id}>
-                    <td className="px-4 py-3">
+                  <TableRow key={org.id}>
+                    <TableCell className="px-4 py-3">
                       <p className="font-medium text-foreground">
                         {org.user.name}
                       </p>
                       <p className="font-mono text-xs text-muted-foreground">
                         @{org.user.username} &middot; {org.user.email ?? "-"}
                       </p>
-                    </td>
-                    <td className="px-4 py-3 text-xs">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs">
                       {ORGANIZATION_LEVEL_LABELS[org.level]}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge
                           status={org.verificationStatus}
@@ -204,11 +198,11 @@ async function AdminOrganizationsContent({
                           }
                         />
                       </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateId(org.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-right">
                       <div className="inline-flex justify-end">
                         <OrgModerationControls
                           organizationId={org.id}
@@ -217,17 +211,16 @@ async function AdminOrganizationsContent({
                           showOfficialToggle
                         />
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Pagination basePath="/admin/organizations" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
@@ -236,11 +229,7 @@ export default function AdminOrganizationsPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar organisasi...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <AdminOrganizationsContent {...props} />
     </Suspense>

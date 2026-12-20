@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Role } from "@prisma/client";
@@ -158,11 +159,10 @@ export function UserModerationControls({
             Tautan sekali pakai (berlaku 1 jam, tanpa email):
           </p>
           <div className="flex items-center gap-1.5">
-            <input
+            <Input
               type="text"
               readOnly
-              value={issuedUrl}
-              className="h-7 flex-1 rounded border border-input bg-background px-2 font-mono text-xs"
+              value={issuedUrl} className="h-7 flex-1 font-mono text-xs"
             />
             <Button
               type="button"
@@ -178,13 +178,12 @@ export function UserModerationControls({
 
       {mode === "block" ? (
         <div className="mt-2 flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-2.5 text-left">
-          <input
+          <Input
             type="text"
             maxLength={255}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Alasan penonaktifan (wajib, maks. 255 karakter)"
-            className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+            placeholder="Alasan penonaktifan (wajib, maks. 255 karakter)" className="h-8 text-xs"
           />
           <div className="flex justify-end gap-1.5">
             <Button

@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -47,7 +50,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   return (
-    <div className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
+    <Card className="w-full max-w-md p-6 sm:p-8 gap-6">
       <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
           Atur Kata Sandi Baru
@@ -71,18 +74,17 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <input type="hidden" {...register("token")} />
 
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="password"
             className="block text-sm font-medium text-foreground"
           >
             Kata Sandi Baru
-          </label>
-          <input
+          </Label>
+          <Input
             id="password"
             type="password"
             autoComplete="new-password"
             disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("password")}
           />
           {errors.password ? (
@@ -93,18 +95,17 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label
+          <Label
             htmlFor="confirmPassword"
             className="block text-sm font-medium text-foreground"
           >
             Konfirmasi Kata Sandi
-          </label>
-          <input
+          </Label>
+          <Input
             id="confirmPassword"
             type="password"
             autoComplete="new-password"
             disabled={isPending}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
             {...register("confirmPassword")}
           />
           {errors.confirmPassword ? (
@@ -118,6 +119,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           {isPending ? "Menyimpan..." : "Simpan Kata Sandi & Masuk"}
         </Button>
       </form>
-    </div>
+    </Card>
   );
 }

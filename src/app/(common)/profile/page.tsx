@@ -1,6 +1,6 @@
+import { PageLoading } from "@/components/shared/page-loading";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { requireUser } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { AdminProfileForm } from "@/features/auth/admin-profile-form";
@@ -40,14 +40,7 @@ async function ProfileContent() {
       : [[], []];
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="mx-auto max-w-3xl space-y-6">
+          <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -99,18 +92,13 @@ async function ProfileContent() {
 
         <ChangePasswordForm />
       </div>
-    </AppShell>
   );
 }
 
 export default function ProfilePage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat profil akun...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <ProfileContent />
     </Suspense>

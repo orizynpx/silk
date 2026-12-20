@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Role } from "@prisma/client";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { Pagination } from "@/components/shared/pagination";
@@ -70,14 +72,7 @@ async function StudentApplicationsContent({
   });
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -87,12 +82,10 @@ async function StudentApplicationsContent({
               Daftar seluruh lamaran kepanitiaan yang telah kamu kirimkan.
             </p>
           </div>
-          <Link
-            href="/student/explore"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
+          <Button render={<Link
+            href="/student/explore" />}>
             Eksplorasi Lowongan
-          </Link>
+          </Button>
         </div>
 
         {applications.length === 0 ? (
@@ -100,12 +93,10 @@ async function StudentApplicationsContent({
             title="Belum ada lamaran"
             description="Jelajahi lowongan kepanitiaan yang tersedia dan kirim lamaran pertama kamu."
             action={
-              <Link
-                href="/student/explore"
-                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-              >
+              <Button render={<Link
+                href="/student/explore" />}>
                 Eksplorasi Lowongan
-              </Link>
+              </Button>
             }
           />
         ) : (
@@ -113,9 +104,9 @@ async function StudentApplicationsContent({
             {applications.map((app) => {
               const official = isEventOfficial(app.vacancy.event.createdBy);
               return (
-                <article
+                <Card
                   key={app.id}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -137,13 +128,11 @@ async function StudentApplicationsContent({
                     </p>
                   </div>
 
-                  <Link
-                    href={`/student/vacancies/${app.vacancyId}`}
-                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
-                  >
+                  <Button variant="outline" size="sm" className="shrink-0 text-xs" render={<Link
+                    href={`/student/vacancies/${app.vacancyId}`} />}>
                     Lihat Detail
-                  </Link>
-                </article>
+                  </Button>
+                </Card>
               );
             })}
           </div>
@@ -151,7 +140,6 @@ async function StudentApplicationsContent({
 
         <Pagination basePath="/student/applications" meta={meta} />
       </div>
-    </AppShell>
   );
 }
 
@@ -160,11 +148,7 @@ export default function StudentApplicationsPage(
 ) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat daftar lamaran...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <StudentApplicationsContent {...props} />
     </Suspense>

@@ -178,15 +178,17 @@ export function ApplicationForm({ vacancyId }: ApplicationFormProps) {
                   ({formatFileSizeKb(file.size)})
                 </span>
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 aria-label={`Hapus ${file.name}`}
                 disabled={isPending}
                 onClick={() => handleRemoveFile(idx)}
-                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded text-muted-foreground"
               >
                 <X className="size-4" />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

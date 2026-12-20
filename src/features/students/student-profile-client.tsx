@@ -1,5 +1,9 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -228,7 +232,7 @@ export function StudentProfileClient({
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-border bg-card p-6">
+      <Card className="p-6 gap-4">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <UserAvatar
@@ -253,7 +257,7 @@ export function StudentProfileClient({
             </div>
           </div>
 
-          <label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">
+          <Label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">
             <span>Ganti Foto Profil (maks. 5 MB)</span>
             <input
               type="file"
@@ -262,7 +266,7 @@ export function StudentProfileClient({
               onChange={handleAvatarChange}
               className="sr-only"
             />
-          </label>
+          </Label>
         </div>
 
         <form
@@ -286,17 +290,16 @@ export function StudentProfileClient({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label
+              <Label
                 htmlFor="student-username"
                 className="block text-sm font-medium text-foreground"
               >
                 Username Masuk
-              </label>
-              <input
+              </Label>
+              <Input
                 id="student-username"
                 type="text"
                 disabled={isPending}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
                 {...register("username")}
               />
               {errors.username ? (
@@ -307,18 +310,17 @@ export function StudentProfileClient({
             </div>
 
             <div className="space-y-1.5">
-              <label
+              <Label
                 htmlFor="student-email"
                 className="block text-sm font-medium text-foreground"
               >
                 Email (Opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="student-email"
                 type="email"
                 disabled={isPending}
                 placeholder="nama@student.ulm.ac.id"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
                 {...register("email")}
               />
               {errors.email ? (
@@ -330,20 +332,19 @@ export function StudentProfileClient({
           </div>
 
           <div className="space-y-1.5 sm:max-w-xs">
-            <label
+            <Label
               htmlFor="student-entry-year"
               className="block text-sm font-medium text-foreground"
             >
               Tahun Masuk / Angkatan
-            </label>
-            <input
+            </Label>
+            <Input
               id="student-entry-year"
               type="text"
               inputMode="numeric"
               maxLength={4}
               placeholder="2024"
               disabled={isPending}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("entryYear")}
             />
             {errors.entryYear ? (
@@ -354,18 +355,17 @@ export function StudentProfileClient({
           </div>
 
           <div className="space-y-1.5">
-            <label
+            <Label
               htmlFor="student-bio"
               className="block text-sm font-medium text-foreground"
             >
               Bio Singkat
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="student-bio"
               rows={3}
               disabled={isPending}
               placeholder="Ceritakan minat kepanitiaan dan keahlian utama kamu."
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...register("bio")}
             />
             {errors.bio ? (
@@ -377,9 +377,9 @@ export function StudentProfileClient({
             {isPending ? "Menyimpan..." : "Simpan Profil Mahasiswa"}
           </Button>
         </form>
-      </section>
+      </Card>
 
-      <section className="space-y-3 rounded-lg border border-border bg-card p-6">
+      <Card className="p-6 gap-3">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold text-card-foreground">
             Keahlian (Skill)
@@ -396,9 +396,9 @@ export function StudentProfileClient({
           onRemoveSkill={handleRemoveSkill}
           disabled={isPending}
         />
-      </section>
+      </Card>
 
-      <section className="space-y-4 rounded-lg border border-border bg-card p-6">
+      <Card className="p-6 gap-4">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold text-card-foreground">
             Pengalaman Kepanitiaan &amp; Organisasi
@@ -414,19 +414,18 @@ export function StudentProfileClient({
           noValidate
         >
           <div className="space-y-1">
-            <label
+            <Label
               htmlFor="exp-title"
               className="block text-xs font-medium text-foreground"
             >
               Judul Pengalaman (maks. 100 karakter)
-            </label>
-            <input
+            </Label>
+            <Input
               id="exp-title"
               type="text"
               maxLength={100}
               disabled={isPending}
               placeholder="Contoh: Koordinator Divisi Acara — Tech Fest 2025"
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...expForm.register("title")}
             />
             {expForm.formState.errors.title ? (
@@ -437,18 +436,17 @@ export function StudentProfileClient({
           </div>
 
           <div className="space-y-1">
-            <label
+            <Label
               htmlFor="exp-description"
               className="block text-xs font-medium text-foreground"
             >
               Deskripsi
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="exp-description"
               rows={3}
               disabled={isPending}
               placeholder="Jelaskan peran dan kontribusi kamu."
-              className="flex w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
               {...expForm.register("description")}
             />
             {expForm.formState.errors.description ? (
@@ -475,20 +473,18 @@ export function StudentProfileClient({
                   key={exp.id}
                   className="space-y-3 rounded-md border border-border p-4"
                 >
-                  <input
+                  <Input
                     type="text"
                     maxLength={100}
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     disabled={isPending}
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
                   />
-                  <textarea
+                  <Textarea
                     rows={3}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
                     disabled={isPending}
-                    className="flex w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
                   />
                   <div className="flex gap-2">
                     <Button
@@ -548,7 +544,7 @@ export function StudentProfileClient({
             )}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

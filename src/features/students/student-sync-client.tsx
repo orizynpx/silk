@@ -1,5 +1,7 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -145,7 +147,7 @@ export function StudentSyncClient() {
       </form>
 
       {summary ? (
-        <section className="space-y-4 rounded-lg border border-border bg-card p-6">
+        <Card className="p-6 gap-4">
           <h3 className="text-base font-semibold text-card-foreground">
             Ringkasan Hasil Sinkronisasi
           </h3>
@@ -174,24 +176,24 @@ export function StudentSyncClient() {
                 Daftar Konflik / Baris Dilewati ({summary.conflicts.length})
               </h4>
               <div className="overflow-x-auto rounded-md border border-border">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-2">Baris</th>
-                      <th className="px-4 py-2">Alasan</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                <Table className="w-full text-left text-sm">
+                  <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
+                    <TableRow>
+                      <TableHead className="px-4 py-2">Baris</TableHead>
+                      <TableHead className="px-4 py-2">Alasan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border">
                     {summary.conflicts.map((conflict, idx) => (
-                      <tr key={`${conflict.rowNumber}-${idx}`}>
-                        <td className="px-4 py-2 font-mono">
+                      <TableRow key={`${conflict.rowNumber}-${idx}`}>
+                        <TableCell className="px-4 py-2 font-mono">
                           {conflict.rowNumber > 0 ? conflict.rowNumber : "Header/File"}
-                        </td>
-                        <td className="px-4 py-2">{conflict.reason}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="px-4 py-2">{conflict.reason}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           ) : (
@@ -199,7 +201,7 @@ export function StudentSyncClient() {
               Tidak ada konflik pada proses sinkronisasi ini.
             </p>
           )}
-        </section>
+        </Card>
       ) : null}
     </div>
   );

@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/shared/page-loading";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EventOrganizerRole } from "@prisma/client";
 import { forbidden, notFound } from "next/navigation";
-import { AppShell } from "@/components/shared/app-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { Pagination } from "@/components/shared/pagination";
@@ -125,14 +127,7 @@ async function EventHubContent({ params, searchParams }: EventHubPageProps) {
   });
 
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        role: user.role,
-        organizesAnyEvent: user.organizesAnyEvent,
-      }}
-    >
-      <div className="space-y-6">
+          <div className="space-y-6">
         <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -153,40 +148,30 @@ async function EventHubContent({ params, searchParams }: EventHubPageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/organizer/events/${event.id}/vacancies/new`}
-              className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
+            <Button size="sm" render={<Link
+              href={`/organizer/events/${event.id}/vacancies/new`} />}>
               Tambah Lowongan
-            </Link>
+            </Button>
             {canManageEvent ? (
               <>
-                <Link
-                  href={`/organizer/events/${event.id}/edit`}
-                  className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-                >
+                <Button variant="outline" size="sm" render={<Link
+                  href={`/organizer/events/${event.id}/edit`} />}>
                   Ubah Kegiatan
-                </Link>
-                <Link
-                  href={`/organizer/events/${event.id}/team`}
-                  className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-                >
+                </Button>
+                <Button variant="outline" size="sm" render={<Link
+                  href={`/organizer/events/${event.id}/team`} />}>
                   Kelola Tim ({event.organizers.length})
-                </Link>
-                <Link
-                  href="/organizer/applications"
-                  className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-                >
+                </Button>
+                <Button variant="outline" size="sm" render={<Link
+                  href="/organizer/applications" />}>
                   Lamaran
-                </Link>
+                </Button>
               </>
             ) : (
-              <Link
-                href={`/organizer/events/${event.id}/team`}
-                className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-              >
+              <Button variant="outline" size="sm" render={<Link
+                href={`/organizer/events/${event.id}/team`} />}>
                 Lihat Tim ({event.organizers.length})
-              </Link>
+              </Button>
             )}
             <DeleteEventButton eventId={event.id} eventName={event.name} />
           </div>
@@ -221,20 +206,18 @@ async function EventHubContent({ params, searchParams }: EventHubPageProps) {
               title="Belum ada lowongan"
               description="Tambahkan lowongan divisi kepanitiaan agar mahasiswa dapat melamar."
               action={
-                <Link
-                  href={`/organizer/events/${event.id}/vacancies/new`}
-                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                >
+                <Button render={<Link
+                  href={`/organizer/events/${event.id}/vacancies/new`} />}>
                   Tambah Lowongan
-                </Link>
+                </Button>
               }
             />
           ) : (
             <div className="grid gap-4">
               {vacancies.map((vacancy) => (
-                <article
+                <Card
                   key={vacancy.id}
-                  className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-start"
+                  className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start"
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -270,20 +253,16 @@ async function EventHubContent({ params, searchParams }: EventHubPageProps) {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <Link
-                      href={`/organizer/vacancies/${vacancy.id}/applications`}
-                      className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
-                    >
+                    <Button variant="outline" size="sm" className="text-xs" render={<Link
+                      href={`/organizer/vacancies/${vacancy.id}/applications`} />}>
                       Pelamar ({formatNumberId(vacancy._count.applications)})
-                    </Link>
-                    <Link
-                      href={`/organizer/vacancies/${vacancy.id}/edit`}
-                      className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
-                    >
+                    </Button>
+                    <Button variant="outline" size="sm" className="text-xs" render={<Link
+                      href={`/organizer/vacancies/${vacancy.id}/edit`} />}>
                       Ubah / Hapus
-                    </Link>
+                    </Button>
                   </div>
-                </article>
+                </Card>
               ))}
             </div>
           )}
@@ -291,18 +270,13 @@ async function EventHubContent({ params, searchParams }: EventHubPageProps) {
           <Pagination basePath={`/organizer/events/${event.id}`} meta={meta} />
         </section>
       </div>
-    </AppShell>
   );
 }
 
 export default function EventHubPage(props: EventHubPageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="p-6 text-sm text-muted-foreground">
-          Memuat detail kegiatan...
-        </div>
-      }
+      fallback={<PageLoading />}
     >
       <EventHubContent {...props} />
     </Suspense>
