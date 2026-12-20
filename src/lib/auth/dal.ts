@@ -3,6 +3,7 @@ import {
   Role,
   VerificationStatus,
 } from "@prisma/client";
+import { cache } from "react";
 import { forbidden, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -101,12 +102,14 @@ export function getOrganizerGateReason(user: CurrentUser): string | null {
   return "Akun sedang ditinjau admin — kamu belum dapat membuat atau mengelola kegiatan.";
 }
 
-async function resolveSessionUser(): Promise<
+// Memoized per request/render pass so layouts and pages that both call
+// requireRole/requireUser don't repeat the Supabase Auth + DB lookup.
+const resolveSessionUser = cache(async (): Promise<
   | { status: "unauthenticated" }
   | { status: "blocked"; reason: string | null }
   | { status: "invalid_role" }
   | { status: "authenticated"; user: CurrentUser }
-> {
+> => {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user: authUser },
@@ -189,7 +192,7 @@ async function resolveSessionUser(): Promise<
       organizesAnyEvent: dbUser.eventOrganizers.length > 0,
     },
   };
-}
+});
 
 /**
  * Page/Server Component helper: returns the active signed-in user or null.

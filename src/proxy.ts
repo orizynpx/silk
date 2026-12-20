@@ -49,17 +49,50 @@ function createRedirectWithCookies(
   return redirectResponse;
 }
 
+interface AuthClaims {
+  sub?: string;
+  app_metadata?: { role?: unknown };
+  user_metadata?: { role?: unknown };
+}
+
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some(
+      (cookie) =>
+        cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")
+    );
+}
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
+  const { pathname } = request.nextUrl;
+
+  // Shared unauthenticated behavior: protected pages redirect to /login,
+  // public paths and API routes pass through.
+  const handleUnauthenticated = () => {
+    if (
+      pathname === "/" ||
+      (!isPublicPath(pathname) && !pathname.startsWith("/api/"))
+    ) {
+      return createRedirectWithCookies(request, "/login", supabaseResponse);
+    }
+    return supabaseResponse;
+  };
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabasePublishableKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-  if (!supabaseUrl || !supabasePublishableKey) {
-    return supabaseResponse;
+  if (
+    !supabaseUrl ||
+    !supabasePublishableKey ||
+    !hasSupabaseAuthCookie(request)
+  ) {
+    return handleUnauthenticated();
   }
 
   const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
@@ -81,23 +114,18 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Refresh the auth session cookie via Supabase SSR.
-  // Real authorization (role, ownership, verification gate, block state) is enforced in src/lib/auth/dal.ts.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verify the session locally from the JWT claims (JWKS is cached across
+  // requests) instead of calling the Auth server on every navigation.
+  // Real authorization (role, ownership, verification gate, block state) is
+  // still enforced in src/lib/auth/dal.ts via getUser() + the database.
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims as AuthClaims | undefined;
 
-  const { pathname } = request.nextUrl;
-
-  if (!user) {
-    if (pathname === "/" || (!isPublicPath(pathname) && !pathname.startsWith("/api/"))) {
-      return createRedirectWithCookies(request, "/login", supabaseResponse);
-    }
-    return supabaseResponse;
+  if (error || !claims?.sub) {
+    return handleUnauthenticated();
   }
 
-  const optimisticRole =
-    user.app_metadata?.role ?? user.user_metadata?.role ?? null;
+  const optimisticRole = claims.app_metadata?.role ?? claims.user_metadata?.role;
   const dashboardPath = getOptimisticDashboardPath(optimisticRole);
 
   if (dashboardPath && (pathname === "/" || AUTH_ENTRY_PATHS.has(pathname))) {
