@@ -31,6 +31,8 @@ import {
   type SetPasswordFromTokenInput,
   type UpdateAdminProfileInput,
 } from "@/features/auth/schemas";
+import { registerOrganizationService } from "@/features/organizations/register";
+import type { RegisterOrganizationFormValues } from "@/features/organizations/schemas";
 
 export type AuthActionResult<T> =
   | { success: true; data: T }
@@ -310,4 +312,10 @@ export async function updateAdminProfile(
       error: "Gagal memperbarui profil admin.",
     };
   }
+}
+
+export async function registerOrganization(
+  input: RegisterOrganizationFormValues
+): Promise<AuthActionResult<{ redirectTo: string }>> {
+  return registerOrganizationService(input);
 }
