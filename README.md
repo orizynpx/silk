@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SILK ULM — Sistem Rekrutmen Kepanitiaan
 
-## Getting Started
+Single Next.js 16 App Router application (TypeScript strict, Prisma ORM, Supabase Auth & Private Storage, Tailwind CSS v4, shadcn/ui) deployed to Vercel serverless.
 
-First, run the development server:
+## Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 20.9+ and `npm` (only `npm` / `package-lock.json` is supported)
+- A Supabase project with:
+  - Pooled Postgres connection (`DATABASE_URL`, Supavisor port `6543` with `?pgbouncer=true`) for runtime queries
+  - Direct Postgres connection (`DIRECT_URL`, port `5432`) for Prisma Migrate and introspection only
+  - Supabase Auth configured with public signups disabled and no confirmation/recovery emails sent
+  - Private Storage buckets: `avatars`, `application-attachments`, and `rosters` (no public bucket policies)
+
+## Environment Setup
+
+Copy `.env.example` to `.env.local` (never commit `.env.local` or secrets) and configure:
+
+```dotenv
+DATABASE_URL="postgresql://...:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://...:5432/postgres"
+NEXT_PUBLIC_SUPABASE_URL="https://<project-ref>.supabase.co"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<publishable-key>"
+SUPABASE_SECRET_KEY="<service-role-secret-key>"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+SEED_ADMIN_NAME="Admin SILK"
+SEED_ADMIN_USERNAME="admin"
+SEED_ADMIN_EMAIL="admin@example.com"
+SEED_ADMIN_PASSWORD="<strong-password>"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup & Database Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run db:generate        # Generate Prisma Client
+npm run db:migrate         # Apply Prisma migrations via DIRECT_URL (port 5432)
+npm run db:seed            # Idempotently seed the single admin (SEED_ADMIN_*) + common skill tags
+npm run dev                # Start local Next.js dev server on http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Admin Forgotten-Password CLI
 
-## Learn More
+Admin password recovery is server-CLI only (no web UI issues admin reset links and no email is sent):
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run admin:reset-link
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+This invalidates any prior active admin reset token, creates a 1-hour single-use token, records a `password_link.issued` audit entry, and prints a copyable `/reset-password/<token>` URL.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Quality Gates & Testing
 
-## Deploy on Vercel
+```bash
+npm run lint               # ESLint (must pass with 0 errors)
+npm run build              # Production Next.js build + strict TypeScript check
+npm run test               # Vitest unit & integration test suite
+npm run test:e2e           # Playwright end-to-end tests (requires running app + test DB)
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For full manual acceptance scenarios, see `specs/001-committee-recruitment-platform/quickstart.md`.
