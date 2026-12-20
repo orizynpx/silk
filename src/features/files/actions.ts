@@ -1,6 +1,7 @@
 "use server";
 
 import { Role } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   fail,
@@ -9,12 +10,17 @@ import {
   type ActionResult,
 } from "@/lib/action-result";
 import { getActionUser } from "@/lib/auth/dal";
+import { prisma } from "@/lib/prisma";
 import {
   ALLOWED_AVATAR_MIME_TYPES,
   MAX_AVATAR_BYTES,
   MAX_PDF_BYTES,
   MAX_ROSTER_BYTES,
+  STORAGE_BUCKETS,
   createSignedUploadTicket,
+  downloadStorageObject,
+  removeStorageObjectsBestEffort,
+  validateImageBytes,
   type UploadPurpose,
 } from "@/lib/storage";
 
@@ -139,5 +145,78 @@ export async function createUploadTicket(
         "Gagal membuat tiket unggah file. Silakan coba lagi."
       )
     );
+  }
+}
+
+const updateAvatarSchema = z.object({
+  storageKey: z.string().trim().min(1, "Kunci gambar profil wajib diisi."),
+});
+
+/**
+ * Shared signed-in action usable by students, organizations, and admins to commit
+ * a newly uploaded avatar after server-side magic-byte and size (<= 5 MB) verification.
+ */
+export async function updateAvatar(input: {
+  storageKey: string;
+}): Promise<ActionResult<{ avatarUrl: string }>> {
+  const auth = await getActionUser();
+  if (!auth.ok) {
+    return fail(auth.error);
+  }
+
+  const parsed = updateAvatarSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(
+      parsed.error.issues[0]?.message ?? "Kunci gambar profil tidak valid."
+    );
+  }
+
+  const { storageKey } = parsed.data;
+  const expectedPrefix = `${STORAGE_BUCKETS.AVATARS}/${auth.user.id}/`;
+  if (!storageKey.startsWith(expectedPrefix)) {
+    return fail("Kunci gambar profil tidak valid untuk akun ini.");
+  }
+
+  try {
+    const bytes = await downloadStorageObject(
+      STORAGE_BUCKETS.AVATARS,
+      storageKey
+    );
+    if (!bytes) {
+      return fail("Gambar profil tidak ditemukan. Silakan unggah ulang.");
+    }
+
+    const validation = validateImageBytes(bytes);
+    if (!validation.valid) {
+      await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
+        storageKey,
+      ]);
+      return fail(validation.error);
+    }
+
+    const oldAvatarKey = auth.user.avatarStorageKey;
+
+    await prisma.user.update({
+      where: { id: auth.user.id },
+      data: { avatarStorageKey: storageKey },
+    });
+
+    if (oldAvatarKey && oldAvatarKey !== storageKey) {
+      await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
+        oldAvatarKey,
+      ]);
+    }
+
+    revalidatePath("/profile");
+    revalidatePath(`/portfolio/${auth.user.id}`);
+    revalidatePath(`/portfolio/${auth.user.username}`);
+    if (auth.user.studentProfile?.nim) {
+      revalidatePath(`/portfolio/${auth.user.studentProfile.nim}`);
+    }
+
+    return ok({ avatarUrl: `/api/files/avatars/${auth.user.id}` });
+  } catch (error) {
+    await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [storageKey]);
+    return fail(mapActionError(error, "Gagal memperbarui foto profil."));
   }
 }

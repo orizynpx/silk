@@ -2,13 +2,42 @@ import { Suspense } from "react";
 import { Role } from "@prisma/client";
 import { AppShell } from "@/components/shared/app-shell";
 import { requireUser } from "@/lib/auth/dal";
+import { prisma } from "@/lib/prisma";
 import { AdminProfileForm } from "@/features/auth/admin-profile-form";
 import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { OrganizationProfileForm } from "@/features/organizations/organization-profile-form";
+import { StudentProfileClient } from "@/features/students/student-profile-client";
 
 async function ProfileContent() {
   const user = await requireUser();
+
+  const [studentSkills, studentExperiences] =
+    user.role === Role.student
+      ? await Promise.all([
+          prisma.userSkill.findMany({
+            where: {
+              userId: user.id,
+              skill: { blacklisted: false },
+            },
+            orderBy: { skill: { name: "asc" } },
+            select: {
+              skill: {
+                select: { id: true, name: true },
+              },
+            },
+          }),
+          prisma.experience.findMany({
+            where: { userId: user.id },
+            orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+            select: {
+              id: true,
+              title: true,
+              description: true,
+            },
+          }),
+        ])
+      : [[], []];
 
   return (
     <AppShell
@@ -39,44 +68,21 @@ async function ProfileContent() {
           />
         ) : null}
 
-        {user.role === Role.student ? (
-          <section className="space-y-3 rounded-lg border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold text-card-foreground">
-              Informasi Mahasiswa
-            </h2>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">Nama</dt>
-                <dd className="font-medium">{user.name}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">NIM</dt>
-                <dd className="font-mono font-medium">
-                  {user.studentProfile?.nim ?? "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Fakultas</dt>
-                <dd className="font-medium">
-                  {user.studentProfile?.faculty ?? "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Program Studi</dt>
-                <dd className="font-medium">
-                  {user.studentProfile?.studyProgram ?? "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Username</dt>
-                <dd className="font-mono font-medium">{user.username}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Email</dt>
-                <dd className="font-medium">{user.email ?? "Belum diisi"}</dd>
-              </div>
-            </dl>
-          </section>
+        {user.role === Role.student && user.studentProfile ? (
+          <StudentProfileClient
+            userId={user.id}
+            name={user.name}
+            username={user.username}
+            email={user.email}
+            hasAvatar={Boolean(user.avatarStorageKey)}
+            nim={user.studentProfile.nim}
+            faculty={user.studentProfile.faculty}
+            studyProgram={user.studentProfile.studyProgram}
+            entryYear={user.studentProfile.entryYear}
+            bio={user.studentProfile.bio}
+            skills={studentSkills.map((row) => row.skill)}
+            experiences={studentExperiences}
+          />
         ) : null}
 
         {user.role === Role.organization && user.organizationProfile ? (
