@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Role } from "@prisma/client";
 import { AppShellNav, type NavItem } from "@/components/shared/app-shell-nav";
+import { LogoutButton } from "@/features/auth/logout-button";
 import { getRoleDashboardPath } from "@/lib/auth/dal";
 
 export interface AppShellUser {
@@ -65,6 +66,7 @@ export function getNavigationItems(
 export function AppShell({ user, logoutSlot, children }: AppShellProps) {
   const navItems = getNavigationItems(user.role, user.organizesAnyEvent);
   const homeHref = getRoleDashboardPath(user.role);
+  const resolvedLogout = logoutSlot ?? <LogoutButton />;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -84,7 +86,7 @@ export function AppShell({ user, logoutSlot, children }: AppShellProps) {
               <span className="max-w-36 truncate text-sm text-muted-foreground">
                 {user.name}
               </span>
-              {logoutSlot}
+              {resolvedLogout}
             </div>
           </div>
 
@@ -94,7 +96,7 @@ export function AppShell({ user, logoutSlot, children }: AppShellProps) {
               <span className="max-w-44 truncate text-sm font-medium text-foreground">
                 {user.name}
               </span>
-              {logoutSlot}
+              {resolvedLogout}
             </div>
           </div>
         </div>
