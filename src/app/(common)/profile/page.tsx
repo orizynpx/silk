@@ -1,22 +1,11 @@
 import { Suspense } from "react";
-import { OrganizationLevel, Role, VerificationStatus } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { AppShell } from "@/components/shared/app-shell";
 import { requireUser } from "@/lib/auth/dal";
 import { AdminProfileForm } from "@/features/auth/admin-profile-form";
 import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { LogoutButton } from "@/features/auth/logout-button";
-
-const ORG_LEVEL_LABELS: Record<OrganizationLevel, string> = {
-  study_program: "Himpunan Prodi",
-  faculty: "BEM-DPM Fakultas",
-  university: "UKM-Ormawa Universitas",
-};
-
-const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  pending: "Menunggu Verifikasi",
-  verified: "Terverifikasi",
-  rejected: "Ditolak",
-};
+import { OrganizationProfileForm } from "@/features/organizations/organization-profile-form";
 
 async function ProfileContent() {
   const user = await requireUser();
@@ -90,42 +79,16 @@ async function ProfileContent() {
           </section>
         ) : null}
 
-        {user.role === Role.organization ? (
-          <section className="space-y-3 rounded-lg border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold text-card-foreground">
-              Informasi Organisasi
-            </h2>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">Nama Organisasi</dt>
-                <dd className="font-medium">{user.name}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Tingkat</dt>
-                <dd className="font-medium">
-                  {user.organizationProfile
-                    ? ORG_LEVEL_LABELS[user.organizationProfile.level]
-                    : "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Status Verifikasi</dt>
-                <dd className="font-medium">
-                  {user.organizationProfile
-                    ? VERIFICATION_LABELS[
-                        user.organizationProfile.verificationStatus
-                      ]
-                    : "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Username / Email</dt>
-                <dd className="font-mono text-xs">
-                  {user.username} / {user.email ?? "-"}
-                </dd>
-              </div>
-            </dl>
-          </section>
+        {user.role === Role.organization && user.organizationProfile ? (
+          <OrganizationProfileForm
+            initialName={user.name}
+            username={user.username}
+            email={user.email}
+            level={user.organizationProfile.level}
+            description={user.organizationProfile.description}
+            verificationStatus={user.organizationProfile.verificationStatus}
+            official={user.organizationProfile.official}
+          />
         ) : null}
 
         <ChangePasswordForm />
