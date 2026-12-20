@@ -10,6 +10,7 @@ import {
 } from "@/lib/action-result";
 import { requireActionRole } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   STORAGE_BUCKETS,
   downloadStorageObject,
@@ -43,7 +44,8 @@ export async function updateOrganizationProfile(
     );
   }
 
-  const { name, level, description, avatarStorageKey } = parsed.data;
+  const { name, username, email, level, description, avatarStorageKey } =
+    parsed.data;
   let validatedAvatarKey: string | undefined;
 
   if (avatarStorageKey) {
@@ -91,30 +93,97 @@ export async function updateOrganizationProfile(
       return fail("Profil organisasi tidak ditemukan.");
     }
 
+    const [existingUsername, existingEmail] = await Promise.all([
+      prisma.user.findUnique({
+        where: { username },
+        select: { id: true },
+      }),
+      prisma.user.findFirst({
+        where: {
+          OR: [{ email }, { authEmail: email }],
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (existingUsername && existingUsername.id !== auth.user.id) {
+      if (validatedAvatarKey) {
+        await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
+          validatedAvatarKey,
+        ]);
+      }
+      return fail("Username sudah digunakan. Silakan pilih username lain.");
+    }
+
+    if (existingEmail && existingEmail.id !== auth.user.id) {
+      if (validatedAvatarKey) {
+        await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
+          validatedAvatarKey,
+        ]);
+      }
+      return fail("Email sudah terdaftar. Silakan gunakan email lain.");
+    }
+
     const nextVerification =
       computeProfileEditVerificationState(existingProfile);
     const oldAvatarKey = auth.user.avatarStorageKey;
+    const authEmailChanged = email !== auth.user.authEmail;
+    const supabaseAdmin = authEmailChanged ? createSupabaseAdminClient() : null;
 
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: auth.user.id },
-        data: {
-          name,
-          ...(validatedAvatarKey ? { avatarStorageKey: validatedAvatarKey } : {}),
-        },
-      });
+    if (authEmailChanged && supabaseAdmin) {
+      const { error: authUpdateError } =
+        await supabaseAdmin.auth.admin.updateUserById(auth.user.authUserId, {
+          email,
+          email_confirm: true,
+        });
 
-      await tx.organizationProfile.update({
-        where: { id: existingProfile.id },
-        data: {
-          level,
-          description: description?.trim() || null,
-          verificationStatus: nextVerification.verificationStatus,
-          verifiedAt: nextVerification.verifiedAt,
-          official: nextVerification.official,
-        },
+      if (authUpdateError) {
+        if (validatedAvatarKey) {
+          await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
+            validatedAvatarKey,
+          ]);
+        }
+        return fail("Gagal memperbarui email autentikasi. Silakan coba lagi.");
+      }
+    }
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: auth.user.id },
+          data: {
+            name,
+            username,
+            email,
+            authEmail: email,
+            ...(validatedAvatarKey
+              ? { avatarStorageKey: validatedAvatarKey }
+              : {}),
+          },
+        });
+
+        await tx.organizationProfile.update({
+          where: { id: existingProfile.id },
+          data: {
+            level,
+            description: description?.trim() || null,
+            verificationStatus: nextVerification.verificationStatus,
+            verifiedAt: nextVerification.verifiedAt,
+            official: nextVerification.official,
+          },
+        });
       });
-    });
+    } catch (dbError) {
+      if (authEmailChanged && supabaseAdmin) {
+        await supabaseAdmin.auth.admin
+          .updateUserById(auth.user.authUserId, {
+            email: auth.user.authEmail,
+            email_confirm: true,
+          })
+          .catch(() => {});
+      }
+      throw dbError;
+    }
 
     if (validatedAvatarKey && oldAvatarKey && oldAvatarKey !== validatedAvatarKey) {
       await removeStorageObjectsBestEffort(STORAGE_BUCKETS.AVATARS, [
@@ -124,6 +193,8 @@ export async function updateOrganizationProfile(
 
     revalidatePath("/profile");
     revalidatePath("/organizer");
+    revalidatePath("/admin/organizations");
+    revalidatePath("/admin/users");
     return ok(null);
   } catch (error) {
     if (validatedAvatarKey) {

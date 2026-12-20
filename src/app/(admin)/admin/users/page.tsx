@@ -1,4 +1,3 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,10 @@ import {
   parsePageParam,
 } from "@/lib/domain/pagination";
 import { prisma } from "@/lib/prisma";
-import { UserModerationControls } from "@/features/admin/user-moderation-controls";
+import {
+  AdminUsersTable,
+  type AdminUserRow,
+} from "@/features/admin/admin-users-table";
 
 interface AdminUsersPageProps {
   searchParams: Promise<{
@@ -184,60 +186,23 @@ async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
             description="Tidak ada pengguna yang cocok pada daftar ini."
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <Table className="w-full text-left text-sm">
-              <TableHeader className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                <TableRow>
-                  <TableHead className="px-4 py-3">Pengguna</TableHead>
-                  <TableHead className="px-4 py-3">Peran / Info</TableHead>
-                  {tab === "blocked" ? (
-                    <TableHead className="px-4 py-3">Alasan Nonaktif</TableHead>
-                  ) : null}
-                  <TableHead className="px-4 py-3 text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border">
-                {users.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="px-4 py-3 align-top">
-                      <p className="font-medium text-foreground">{u.name}</p>
-                      <p className="font-mono text-xs text-muted-foreground">
-                        @{u.username} &middot; {u.email ?? "-"}
-                      </p>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 align-top text-xs">
-                      <span className="rounded-md bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
-                        {ROLE_LABELS[u.role]}
-                      </span>
-                      {u.studentProfile?.nim ? (
-                        <p className="mt-1 font-mono text-muted-foreground">
-                          NIM {u.studentProfile.nim}
-                        </p>
-                      ) : null}
-                      {u.organizationProfile?.level ? (
-                        <p className="mt-1 text-muted-foreground">
-                          {ORGANIZATION_LEVEL_LABELS[u.organizationProfile.level]}
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    {tab === "blocked" ? (
-                      <TableCell className="px-4 py-3 align-top text-xs text-destructive">
-                        {u.blockReason ?? "-"}
-                      </TableCell>
-                    ) : null}
-                    <TableCell className="px-4 py-3 align-top">
-                      <UserModerationControls
-                        userId={u.id}
-                        userName={u.name}
-                        role={u.role}
-                        isBlocked={u.blockedAt !== null}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <AdminUsersTable
+            tab={tab}
+            users={users.map<AdminUserRow>((u) => ({
+              id: u.id,
+              name: u.name,
+              username: u.username,
+              email: u.email,
+              role: u.role,
+              roleLabel: ROLE_LABELS[u.role],
+              blockedAt: u.blockedAt ? u.blockedAt.toISOString() : null,
+              blockReason: u.blockReason,
+              nim: u.studentProfile?.nim ?? null,
+              orgLevelLabel: u.organizationProfile?.level
+                ? ORGANIZATION_LEVEL_LABELS[u.organizationProfile.level]
+                : null,
+            }))}
+          />
         )}
 
         <Pagination basePath="/admin/users" meta={meta} />

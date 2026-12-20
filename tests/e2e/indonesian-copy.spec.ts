@@ -30,7 +30,7 @@ test.describe("Indonesian-first copy audit (US20)", () => {
       page.getByRole("heading", { name: /Daftar Akun Organisasi/i })
     ).toBeVisible();
     await expect(page.getByLabel("Tingkat Organisasi")).toContainText(
-      "Himpunan Prodi"
+      "Program Studi"
     );
   });
 });

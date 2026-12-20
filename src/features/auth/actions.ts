@@ -295,16 +295,82 @@ export async function updateAdminProfile(
     };
   }
 
+  const { name, username, email } = parsed.data;
+
   try {
-    await prisma.user.update({
-      where: { id: auth.user.id },
-      data: {
-        name: parsed.data.name,
-      },
-    });
+    const [existingUsername, existingEmail] = await Promise.all([
+      prisma.user.findUnique({
+        where: { username },
+        select: { id: true },
+      }),
+      prisma.user.findFirst({
+        where: {
+          OR: [{ email }, { authEmail: email }],
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (existingUsername && existingUsername.id !== auth.user.id) {
+      return {
+        success: false,
+        error: "Username sudah digunakan. Silakan pilih username lain.",
+      };
+    }
+
+    if (existingEmail && existingEmail.id !== auth.user.id) {
+      return {
+        success: false,
+        error: "Email sudah terdaftar. Silakan gunakan email lain.",
+      };
+    }
+
+    const authEmailChanged = email !== auth.user.authEmail;
+    const supabaseAdmin = authEmailChanged ? createSupabaseAdminClient() : null;
+
+    if (authEmailChanged && supabaseAdmin) {
+      const { error: authUpdateError } =
+        await supabaseAdmin.auth.admin.updateUserById(auth.user.authUserId, {
+          email,
+          email_confirm: true,
+        });
+
+      if (authUpdateError) {
+        return {
+          success: false,
+          error: "Gagal memperbarui email autentikasi. Silakan coba lagi.",
+        };
+      }
+    }
+
+    try {
+      await prisma.user.update({
+        where: { id: auth.user.id },
+        data: {
+          name,
+          username,
+          email,
+          authEmail: email,
+        },
+      });
+    } catch {
+      if (authEmailChanged && supabaseAdmin) {
+        await supabaseAdmin.auth.admin
+          .updateUserById(auth.user.authUserId, {
+            email: auth.user.authEmail,
+            email_confirm: true,
+          })
+          .catch(() => {});
+      }
+      return {
+        success: false,
+        error: "Gagal memperbarui profil admin.",
+      };
+    }
 
     revalidatePath("/profile");
     revalidatePath("/admin");
+    revalidatePath("/admin/users");
     return { success: true, data: null };
   } catch {
     return {

@@ -1,9 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Role } from "@prisma/client";
-import { Sparkles } from "lucide-react";
 import { AppShellNav } from "@/components/shared/app-shell-nav";
-import { getInitials } from "@/components/shared/user-avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { getRoleDashboardPath } from "@/lib/auth/dal";
 import {
@@ -20,8 +20,10 @@ import {
 } from "@/components/ui/sidebar";
 
 export interface AppShellUser {
+  id: string;
   name: string;
   role: Role;
+  hasAvatar: boolean;
   organizesAnyEvent?: boolean;
 }
 
@@ -98,9 +100,13 @@ export function AppShell({ user, logoutSlot, children }: AppShellProps) {
                 render={<Link href={homeHref} />}
                 tooltip="SILK ULM"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Sparkles className="size-4" />
-                </span>
+                <Image
+                  src="/ulm-logo.png"
+                  alt="Logo Universitas Lambung Mangkurat"
+                  width={32}
+                  height={32}
+                  className="size-8 shrink-0 object-contain"
+                />
                 <span className="flex min-w-0 flex-col gap-0.5 leading-none">
                   <span className="truncate font-semibold">SILK ULM</span>
                   <span className="truncate text-xs text-muted-foreground">
@@ -125,9 +131,12 @@ export function AppShell({ user, logoutSlot, children }: AppShellProps) {
                 render={<Link href="/profile" />}
                 tooltip={user.name}
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
-                  {getInitials(user.name)}
-                </span>
+                <UserAvatar
+                  userId={user.id}
+                  name={user.name}
+                  hasAvatar={user.hasAvatar}
+                  size="sm"
+                />
                 <span className="flex min-w-0 flex-col gap-0.5 leading-none">
                   <span className="truncate text-sm font-medium">
                     {user.name}

@@ -10,8 +10,10 @@ async function StudentShell({ children }: { children: ReactNode }) {
   return (
     <AppShell
       user={{
+        id: user.id,
         name: user.name,
         role: user.role,
+        hasAvatar: Boolean(user.avatarStorageKey),
         organizesAnyEvent: user.organizesAnyEvent,
       }}
     >

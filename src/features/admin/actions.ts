@@ -126,6 +126,157 @@ export async function issuePasswordResetLink(input: {
   }
 }
 
+const issuePasswordResetLinksInputSchema = z.object({
+  userIds: z
+    .array(uuidSchema)
+    .min(1, "Pilih minimal satu pengguna.")
+    .max(100, "Maksimal 100 pengguna per batch."),
+});
+
+export interface BatchPasswordResetLinkResult {
+  userId: string;
+  name: string;
+  username: string;
+  email: string | null;
+  url: string | null;
+  expiresAt: string | null;
+  error: string | null;
+}
+
+/**
+ * Issues single-use 1-hour password reset links for several non-admin users at once.
+ * Each user receives its own result entry; admin and blocked targets are reported per row.
+ */
+export async function issuePasswordResetLinks(input: {
+  userIds: string[];
+}): Promise<
+  AdminActionResult<{
+    results: BatchPasswordResetLinkResult[];
+    issuedCount: number;
+    failedCount: number;
+  }>
+> {
+  const auth = await requireActionRole([Role.admin]);
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+
+  const parsed = issuePasswordResetLinksInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Input tidak valid.",
+    };
+  }
+
+  const uniqueIds = [...new Set(parsed.data.userIds)];
+
+  try {
+    const targets = await prisma.user.findMany({
+      where: { id: { in: uniqueIds } },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        role: true,
+        blockedAt: true,
+      },
+    });
+    const targetById = new Map(targets.map((target) => [target.id, target]));
+    const origin = await resolveRequestOrigin();
+    const results: BatchPasswordResetLinkResult[] = [];
+
+    for (const userId of uniqueIds) {
+      const target = targetById.get(userId);
+      if (!target) {
+        results.push({
+          userId,
+          name: "Pengguna tidak ditemukan",
+          username: "-",
+          email: null,
+          url: null,
+          expiresAt: null,
+          error: "Pengguna tidak ditemukan.",
+        });
+        continue;
+      }
+
+      if (target.role === Role.admin) {
+        results.push({
+          userId,
+          name: target.name,
+          username: target.username,
+          email: target.email,
+          url: null,
+          expiresAt: null,
+          error:
+            "Tautan atur ulang kata sandi admin hanya dapat dibuat melalui CLI server.",
+        });
+        continue;
+      }
+
+      if (target.blockedAt !== null) {
+        results.push({
+          userId,
+          name: target.name,
+          username: target.username,
+          email: target.email,
+          url: null,
+          expiresAt: null,
+          error:
+            "Tidak dapat membuat tautan kata sandi untuk akun yang sedang dinonaktifkan.",
+        });
+        continue;
+      }
+
+      try {
+        const issued = await issuePasswordResetToken({
+          userId: target.id,
+          issuedById: auth.user.id,
+          issuedByName: auth.user.name,
+          source: "web",
+        });
+        results.push({
+          userId: target.id,
+          name: target.name,
+          username: target.username,
+          email: target.email,
+          url: buildPasswordResetUrl(issued.rawToken, origin),
+          expiresAt: issued.expiresAt.toISOString(),
+          error: null,
+        });
+      } catch {
+        results.push({
+          userId: target.id,
+          name: target.name,
+          username: target.username,
+          email: target.email,
+          url: null,
+          expiresAt: null,
+          error: "Terjadi kesalahan saat membuat tautan atur ulang kata sandi.",
+        });
+      }
+    }
+
+    const issuedCount = results.filter((result) => result.url !== null).length;
+    const failedCount = results.length - issuedCount;
+    if (issuedCount > 0) {
+      revalidatePath("/admin/audit-log");
+    }
+
+    return {
+      success: true,
+      data: { results, issuedCount, failedCount },
+    };
+  } catch {
+    return {
+      success: false,
+      error: "Terjadi kesalahan saat membuat tautan atur ulang kata sandi.",
+    };
+  }
+}
+
 const organizationIdInputSchema = z.object({
   organizationId: uuidSchema,
 });

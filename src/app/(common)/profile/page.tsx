@@ -55,9 +55,11 @@ async function ProfileContent() {
 
         {user.role === Role.admin ? (
           <AdminProfileForm
+            userId={user.id}
             initialName={user.name}
             username={user.username}
             email={user.email}
+            hasAvatar={Boolean(user.avatarStorageKey)}
           />
         ) : null}
 

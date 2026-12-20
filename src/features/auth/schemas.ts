@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailSchema, usernameSchema } from "@/lib/validation";
 
 export const passwordStrengthSchema = z
   .string()
@@ -55,6 +56,8 @@ export const updateAdminProfileSchema = z.object({
     .transform((v) => v.trim())
     .refine((v) => v.length >= 1, "Nama wajib diisi.")
     .refine((v) => v.length <= 255, "Nama maksimal 255 karakter."),
+  username: usernameSchema,
+  email: emailSchema,
 });
 
 export type UpdateAdminProfileInput = z.infer<typeof updateAdminProfileSchema>;

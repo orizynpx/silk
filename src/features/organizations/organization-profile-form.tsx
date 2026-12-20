@@ -66,6 +66,8 @@ export function OrganizationProfileForm({
     resolver: zodResolver(updateOrganizationProfileSchema),
     defaultValues: {
       name: initialName,
+      username,
+      email: email ?? "",
       level,
       description: description ?? "",
     },
@@ -140,7 +142,7 @@ export function OrganizationProfileForm({
             Profil Organisasi
           </h2>
           <p className="text-sm text-muted-foreground">
-            Username dan email tidak dapat diubah sendiri.
+            Username dan email dapat diubah selama belum digunakan akun lain.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -196,32 +198,40 @@ export function OrganizationProfileForm({
         <div className="space-y-1.5">
           <Label
             htmlFor="org-profile-username"
-            className="block text-sm font-medium text-muted-foreground"
+            className="block text-sm font-medium text-foreground"
           >
-            Username (hanya baca)
+            Username
           </Label>
           <Input
             id="org-profile-username"
             type="text"
-            value={username}
-            readOnly
-            disabled className="bg-muted text-muted-foreground"
+            autoComplete="username"
+            disabled={isPending}
+            {...register("username")}
           />
+          {errors.username ? (
+            <p className="text-xs text-destructive">
+              {errors.username.message}
+            </p>
+          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label
             htmlFor="org-profile-email"
-            className="block text-sm font-medium text-muted-foreground"
+            className="block text-sm font-medium text-foreground"
           >
-            Email (hanya baca)
+            Email
           </Label>
           <Input
             id="org-profile-email"
             type="email"
-            value={email ?? "-"}
-            readOnly
-            disabled className="bg-muted text-muted-foreground"
+            autoComplete="email"
+            disabled={isPending}
+            {...register("email")}
           />
+          {errors.email ? (
+            <p className="text-xs text-destructive">{errors.email.message}</p>
+          ) : null}
         </div>
       </div>
 

@@ -23,9 +23,9 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
 };
 
 export const ORGANIZATION_LEVEL_LABELS: Record<OrganizationLevel, string> = {
-  study_program: "Himpunan Prodi",
-  faculty: "BEM-DPM Fakultas",
-  university: "UKM-Ormawa Universitas",
+  study_program: "Program Studi",
+  faculty: "Fakultas",
+  university: "Universitas",
 };
 
 export const VERIFICATION_STATUS_LABELS: Record<VerificationStatus, string> = {

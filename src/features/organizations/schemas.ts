@@ -7,9 +7,9 @@ import {
 } from "@/lib/validation";
 
 export const ORGANIZATION_LEVEL_LABELS: Record<OrganizationLevel, string> = {
-  study_program: "Himpunan Prodi",
-  faculty: "BEM-DPM Fakultas",
-  university: "UKM-Ormawa Universitas",
+  study_program: "Program Studi",
+  faculty: "Fakultas",
+  university: "Universitas",
 };
 
 export const organizationLevelSchema = z.nativeEnum(OrganizationLevel, {
@@ -48,6 +48,8 @@ export const updateOrganizationProfileSchema = z.object({
     .transform((v) => v.trim())
     .refine((v) => v.length >= 1, "Nama organisasi wajib diisi.")
     .refine((v) => v.length <= 255, "Nama organisasi maksimal 255 karakter."),
+  username: usernameSchema,
+  email: emailSchema,
   level: organizationLevelSchema,
   description: z.string().optional(),
   avatarStorageKey: z.string().trim().min(1).optional().nullable(),
