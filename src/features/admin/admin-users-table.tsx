@@ -374,8 +374,12 @@ function AdminUsersTableContent({
 }
 
 export function AdminUsersTable(props: AdminUsersTableProps) {
+  // Reset selection when the paginated/filtered row set changes so batch
+  // actions never include users that are no longer visible.
+  const selectionKey = props.users.map((user) => user.id).join(",");
+
   return (
-    <TableSelectionProvider>
+    <TableSelectionProvider key={selectionKey}>
       <AdminUsersTableContent {...props} />
     </TableSelectionProvider>
   );
