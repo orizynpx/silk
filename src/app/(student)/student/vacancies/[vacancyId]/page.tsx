@@ -15,6 +15,7 @@ import {
 import { isSafeHttpUrl } from "@/lib/domain/interview";
 import { cn } from "@/lib/utils";
 import { uuidSchema } from "@/lib/validation";
+import { ApplicationForm } from "@/features/applications/application-form";
 import { getStudentVacancyDetail } from "@/features/vacancies/queries";
 
 interface VacancyDetailPageProps {
@@ -200,13 +201,28 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
               ) : null}
 
               {detail.existingApplication.attachments.length > 0 ? (
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">
-                    Dokumen Terlampir
-                  </p>
-                  <ul className="list-disc pl-5 text-sm">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">
+                      Dokumen Terlampir
+                    </p>
+                    <a
+                      href={`/api/applications/${detail.existingApplication.id}/download`}
+                      className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted"
+                    >
+                      Unduh Semua (ZIP)
+                    </a>
+                  </div>
+                  <ul className="space-y-1 text-sm">
                     {detail.existingApplication.attachments.map((att) => (
-                      <li key={att.id}>{att.originalFilename}</li>
+                      <li key={att.id}>
+                        <a
+                          href={`/api/files/attachments/${att.id}`}
+                          className="font-medium text-primary underline underline-offset-4"
+                        >
+                          {att.originalFilename}
+                        </a>
+                      </li>
                     ))}
                   </ul>
                 </div>
@@ -235,10 +251,7 @@ async function VacancyDetailContent({ params }: VacancyDetailPageProps) {
               Tanggal kegiatan telah berlalu; pendaftaran tidak lagi tersedia.
             </div>
           ) : canApply ? (
-            <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-              Lowongan ini terbuka untuk pendaftaran. Formulir pengajuan lamaran
-              dengan lampiran PDF akan terhubung di sini.
-            </div>
+            <ApplicationForm vacancyId={detail.id} />
           ) : null}
         </section>
       </div>
