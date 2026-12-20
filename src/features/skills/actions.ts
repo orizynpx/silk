@@ -11,12 +11,19 @@ import {
 } from "@/lib/action-result";
 import { getActionUser, requireActionRole } from "@/lib/auth/dal";
 import {
+  AUDIT_ACTIONS,
+  AUDIT_TARGET_TYPES,
+  writeAuditEntry,
+} from "@/lib/domain/audit";
+import {
   SKILL_NAME_MAX_LENGTH,
   SKILL_SUGGESTION_LIMIT,
   attachUserSkillIdempotent,
+  blacklistSkillWithLinkRemoval,
   countDistinctSkillUsers,
   filterSkillSuggestions,
   normalizeSkillName,
+  unblacklistSkill,
 } from "@/lib/domain/skills";
 import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validation";
@@ -202,5 +209,100 @@ export async function removeUserSkill(input: {
     return ok(null);
   } catch (error) {
     return fail(mapActionError(error, "Gagal menghapus tag skill."));
+  }
+}
+
+const moderateSkillSchema = z.object({
+  skillId: uuidSchema,
+});
+
+/**
+ * Admin-only action: blacklists a skill tag, removes all UserSkill & VacancySkill links,
+ * blocks future use, and writes `skill.blacklisted` audit entry in the same transaction.
+ */
+export async function blacklistSkillTag(input: {
+  skillId: string;
+}): Promise<ActionResult<null>> {
+  const auth = await requireActionRole([Role.admin]);
+  if (!auth.ok) {
+    return fail(auth.error);
+  }
+
+  const parsed = moderateSkillSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "ID skill tidak valid.");
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const result = await blacklistSkillWithLinkRemoval(
+        tx,
+        parsed.data.skillId
+      );
+
+      await writeAuditEntry(tx, {
+        actorId: auth.user.id,
+        actorName: auth.user.name,
+        action: AUDIT_ACTIONS.SKILL_BLACKLISTED,
+        targetType: AUDIT_TARGET_TYPES.SKILL,
+        targetId: result.skill.id,
+        metadata: {
+          name: result.skill.name,
+          removedUserSkills: result.removedUserSkills,
+          removedVacancySkills: result.removedVacancySkills,
+        },
+      });
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/skills");
+    revalidatePath("/admin/audit-log");
+    revalidatePath("/student/explore");
+    return ok(null);
+  } catch (error) {
+    return fail(mapActionError(error, "Gagal memblokir tag skill."));
+  }
+}
+
+/**
+ * Admin-only action: unblacklists a skill tag (allows future use; seeded tags reappear
+ * immediately as suggestions; previously removed links are not restored) and audits.
+ */
+export async function unblacklistSkillTag(input: {
+  skillId: string;
+}): Promise<ActionResult<null>> {
+  const auth = await requireActionRole([Role.admin]);
+  if (!auth.ok) {
+    return fail(auth.error);
+  }
+
+  const parsed = moderateSkillSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "ID skill tidak valid.");
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const updated = await unblacklistSkill(tx, parsed.data.skillId);
+
+      await writeAuditEntry(tx, {
+        actorId: auth.user.id,
+        actorName: auth.user.name,
+        action: AUDIT_ACTIONS.SKILL_UNBLACKLISTED,
+        targetType: AUDIT_TARGET_TYPES.SKILL,
+        targetId: updated.id,
+        metadata: {
+          name: updated.name,
+          seeded: updated.seeded,
+        },
+      });
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/skills");
+    revalidatePath("/admin/audit-log");
+    return ok(null);
+  } catch (error) {
+    return fail(mapActionError(error, "Gagal membuka blokir tag skill."));
   }
 }
