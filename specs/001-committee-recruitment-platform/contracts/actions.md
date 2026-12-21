@@ -39,7 +39,7 @@ Common error strings (Indonesian, centralized): validation messages per field, `
 | `registerOrganization` | public | `name` ≤255, `username` normalized unique, `email` normalized unique, `password` strength (≥8, upper/lower/digit), `confirmPassword` matches, `level` enum, `description` optional | `{ redirectTo: "/organizer" }` | Create auth user (`email_confirm: true`, no emails) + User + OrganizationProfile pending atomically with compensation; duplicate username/email messages; signs in immediately |
 | `setPasswordFromToken` | public token | `token`, `password`, `confirmPassword` | `{ redirectTo: role dashboard }` | Token hash valid/unused/uninvalidated/unexpired; atomic consume; admin update password; sign in; expired/invalid/used/invalidated → Indonesian error no change |
 | `changePassword` | signed-in | `currentPassword`, `newPassword`, `confirmPassword` | `null` | Verify current password (throwaway credential client) + update via Supabase Auth; strength rules; wrong current fails |
-| `logout` | signed-in or public | — | `{ redirectTo: "/login" }` | Supabase signOut clears session |
+| `logout` | signed-in or public | — | server-side `redirect("/login")` (error result only on failure) | Supabase signOut clears session; redirecting inside the action avoids re-rendering the protected page without a session |
 
 ### Admin password reset CLI (not a Server Action)
 

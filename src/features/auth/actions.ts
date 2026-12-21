@@ -4,6 +4,7 @@ import { Role } from "@prisma/client";
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   formatBlockedMessage,
   getActionUser,
@@ -261,22 +262,22 @@ export async function changePassword(
   }
 }
 
-export async function logout(): Promise<
-  AuthActionResult<{ redirectTo: string }>
-> {
+export async function logout(): Promise<AuthActionResult<never>> {
   try {
     const supabase = await createSupabaseServerClient();
     await supabase.auth.signOut();
-    return {
-      success: true,
-      data: { redirectTo: "/login" },
-    };
   } catch {
     return {
       success: false,
       error: "Gagal keluar dari akun. Silakan coba lagi.",
     };
   }
+  // signOut() deletes the auth cookies, which makes Next.js re-render the
+  // current (protected) route inside this action's response. Redirecting here
+  // makes the response navigate straight to /login instead of re-rendering a
+  // page whose guards now have no session. Must stay outside try/catch because
+  // redirect() throws a control-flow exception.
+  redirect("/login");
 }
 
 export async function updateAdminProfile(
