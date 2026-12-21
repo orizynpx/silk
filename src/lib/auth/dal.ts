@@ -110,6 +110,7 @@ const resolveSessionUser = cache(async (): Promise<
   | { status: "invalid_role" }
   | { status: "authenticated"; user: CurrentUser }
 > => {
+  // Prerender deferral (io()) happens inside createSupabaseServerClient().
   const supabase = await createSupabaseServerClient();
   const {
     data: { user: authUser },
