@@ -11,6 +11,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FileInput } from "@/components/shared/file-input";
 import { OfficialBadge } from "@/components/shared/official-badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { createUploadTicket } from "@/features/files/actions";
@@ -55,6 +56,9 @@ export function OrganizationProfileForm({
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  // Bumped after a successful save to remount FileInput, clearing the native
+  // value so the same file can be picked again.
+  const [avatarInputKey, setAvatarInputKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const {
@@ -121,6 +125,7 @@ export function OrganizationProfileForm({
       }
 
       setAvatarFile(null);
+      setAvatarInputKey((key) => key + 1);
       toast.success(
         verificationStatus === VerificationStatus.rejected
           ? "Profil organisasi diperbarui dan diajukan kembali untuk verifikasi admin."
@@ -283,13 +288,13 @@ export function OrganizationProfileForm({
         >
           Logo / Foto Profil (Opsional, maks. 5 MB)
         </Label>
-        <input
+        <FileInput
           id="org-profile-avatar"
-          type="file"
+          key={avatarInputKey}
           accept="image/jpeg,image/png,image/webp,image/gif"
           disabled={isPending}
           onChange={(e) => setAvatarFile(e.target.files?.[0] ?? null)}
-          className="block w-full text-sm text-foreground file:mr-4 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
+          selectedLabel={avatarFile?.name}
         />
       </div>
 

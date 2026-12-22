@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, X } from "lucide-react";
 import { toast } from "sonner";
+import { FileInput } from "@/components/shared/file-input";
 import { Button } from "@/components/ui/button";
 import { createUploadTicket } from "@/features/files/actions";
 import { submitApplication } from "@/features/applications/actions";
@@ -155,13 +156,12 @@ export function ApplicationForm({ vacancyId }: ApplicationFormProps) {
         </div>
       ) : null}
 
-      <input
-        type="file"
+      <FileInput
         accept=".pdf,application/pdf"
         multiple
         disabled={isPending}
         onChange={handleAddFiles}
-        className="block w-full text-sm text-foreground file:mr-4 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
+        selectedLabel={files.length > 0 ? `${files.length} file dipilih` : null}
       />
 
       {files.length > 0 ? (

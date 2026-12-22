@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { FileInput } from "@/components/shared/file-input";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
@@ -30,19 +31,25 @@ export function StudentSyncClient() {
       setSelectedFile(null);
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      setErrorMessage("File harus berformat CSV (.csv).");
+
+    // A rejected file is cleared from the native input too, so the status
+    // text never shows it and the same file can be picked again after fixing.
+    const rejectFile = (message: string) => {
+      setErrorMessage(message);
       setSelectedFile(null);
+      event.target.value = "";
+    };
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      rejectFile("File harus berformat CSV (.csv).");
       return;
     }
     if (file.size === 0) {
-      setErrorMessage("File CSV tidak boleh kosong.");
-      setSelectedFile(null);
+      rejectFile("File CSV tidak boleh kosong.");
       return;
     }
     if (file.size > MAX_ROSTER_FILE_SIZE_BYTES) {
-      setErrorMessage("Ukuran file CSV maksimal 10 MB.");
-      setSelectedFile(null);
+      rejectFile("Ukuran file CSV maksimal 10 MB.");
       return;
     }
     setSelectedFile(file);
@@ -124,12 +131,12 @@ export function StudentSyncClient() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <input
-            type="file"
+          <FileInput
             accept=".csv,text/csv"
             onChange={handleFileChange}
             disabled={isPending}
-            className="block w-full text-sm text-foreground file:mr-4 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
+            selectedLabel={selectedFile?.name}
+            className="flex-1"
           />
           <Button type="submit" disabled={isPending || !selectedFile}>
             {isPending ? "Memproses..." : "Jalankan Sinkronisasi"}
