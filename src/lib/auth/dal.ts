@@ -167,7 +167,11 @@ const resolveSessionUser = cache(async (): Promise<
   }
 
   if (dbUser.blockedAt !== null) {
-    await supabase.auth.signOut().catch(() => {});
+    // Do not sign out here: this runs inside Server Components, where cookie
+    // writes are silently dropped, so the auth cookies would survive and the
+    // proxy would bounce /login back to the dashboard (redirect loop).
+    // Pages send blocked users to /auth/blocked, which signs out in a Route
+    // Handler where cookies can be cleared (see endBlockedSession()).
     return { status: "blocked", reason: dbUser.blockReason };
   }
 
@@ -195,20 +199,49 @@ const resolveSessionUser = cache(async (): Promise<
   };
 });
 
+/** Route Handler that signs a blocked user out (cookies are writable there). */
+export const BLOCKED_SESSION_PATH = "/auth/blocked";
+
+export function buildBlockedLoginPath(reason: string | null | undefined): string {
+  const cleaned = reason?.trim();
+  if (!cleaned) {
+    return "/login";
+  }
+  return `/login?${new URLSearchParams({ alasan: cleaned }).toString()}`;
+}
+
+/**
+ * Route Handler helper for /auth/blocked: if the current session belongs to a
+ * blocked user, signs it out (clearing the auth cookies on the response) and
+ * returns the /login path carrying the block reason read from the database.
+ * Returns the role dashboard for an active user and /login otherwise.
+ */
+export async function endBlockedSession(): Promise<string> {
+  const result = await resolveSessionUser();
+
+  if (result.status === "blocked") {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut().catch(() => {});
+    return buildBlockedLoginPath(result.reason);
+  }
+
+  if (result.status === "authenticated") {
+    return getRoleDashboardPath(result.user.role);
+  }
+
+  return "/login";
+}
+
 /**
  * Page/Server Component helper: returns the active signed-in user or null.
- * Automatically signs out blocked users and redirects to /login with the reason.
+ * Blocked users are sent to /auth/blocked, which signs them out and redirects
+ * to /login with the reason.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const result = await resolveSessionUser();
 
   if (result.status === "blocked") {
-    const params = new URLSearchParams();
-    if (result.reason?.trim()) {
-      params.set("alasan", result.reason.trim());
-    }
-    const query = params.toString();
-    redirect(query ? `/login?${query}` : "/login");
+    redirect(BLOCKED_SESSION_PATH);
   }
 
   if (result.status === "invalid_role") {

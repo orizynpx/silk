@@ -4,7 +4,13 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_EXACT_PATHS = new Set<string>([
   "/login",
   "/register/organization",
+  // Signs out blocked users; must be reachable with or without a session.
+  "/auth/blocked",
 ]);
+
+// /login?alasan=... carries a block notice. Never bounce it to the dashboard:
+// the JWT can still look valid while the account is blocked in the database.
+const BLOCKED_NOTICE_PARAM = "alasan";
 
 const PUBLIC_PREFIXES = ["/reset-password/", "/templates/"];
 
@@ -128,7 +134,15 @@ export async function proxy(request: NextRequest) {
   const optimisticRole = claims.app_metadata?.role ?? claims.user_metadata?.role;
   const dashboardPath = getOptimisticDashboardPath(optimisticRole);
 
-  if (dashboardPath && (pathname === "/" || AUTH_ENTRY_PATHS.has(pathname))) {
+  const isBlockedNotice =
+    pathname === "/login" &&
+    request.nextUrl.searchParams.has(BLOCKED_NOTICE_PARAM);
+
+  if (
+    dashboardPath &&
+    !isBlockedNotice &&
+    (pathname === "/" || AUTH_ENTRY_PATHS.has(pathname))
+  ) {
     return createRedirectWithCookies(request, dashboardPath, supabaseResponse);
   }
 
