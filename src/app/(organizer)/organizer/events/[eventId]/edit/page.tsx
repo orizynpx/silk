@@ -8,6 +8,7 @@ import { getJakartaTodayDateString } from "@/lib/datetime";
 import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validation";
 import { EventForm } from "@/features/events/event-form";
+import { ResetOnHide } from "@/components/shared/reset-on-hide";
 import { formatDateToInputValue } from "@/features/events/schemas";
 
 interface EditEventPageProps {
@@ -50,6 +51,11 @@ async function EditEventContent({ params }: EditEventPageProps) {
   }
 
   const minDate = getJakartaTodayDateString();
+  const initialValues = {
+    name: event.name,
+    description: event.description,
+    eventDate: formatDateToInputValue(event.eventDate),
+  };
 
   return (
           <div className="mx-auto max-w-2xl space-y-6">
@@ -68,16 +74,18 @@ async function EditEventContent({ params }: EditEventPageProps) {
           </Link>
         </div>
 
-        <EventForm
-          mode="edit"
-          eventId={event.id}
-          minDate={minDate}
-          initialValues={{
-            name: event.name,
-            description: event.description,
-            eventDate: formatDateToInputValue(event.eventDate),
-          }}
-        />
+        <ResetOnHide>
+          {/* Keyed by the saved values so the form remounts with fresh data
+              when the record was changed elsewhere (useForm reads its
+              defaults only once). */}
+          <EventForm
+            key={JSON.stringify(initialValues)}
+            mode="edit"
+            eventId={event.id}
+            minDate={minDate}
+            initialValues={initialValues}
+          />
+        </ResetOnHide>
       </div>
   );
 }

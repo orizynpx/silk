@@ -6,6 +6,7 @@ import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validation";
 import { VacancyForm } from "@/features/vacancies/vacancy-form";
+import { ResetOnHide } from "@/components/shared/reset-on-hide";
 
 interface EditVacancyPageProps {
   params: Promise<{ vacancyId: string }>;
@@ -56,6 +57,13 @@ async function EditVacancyContent({ params }: EditVacancyPageProps) {
     forbidden();
   }
 
+  const initialValues = {
+    division: vacancy.division,
+    description: vacancy.description,
+    status: vacancy.status,
+    skillTags: vacancy.vacancySkills.map((vs) => vs.skill.name),
+  };
+
   return (
           <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between gap-4">
@@ -75,17 +83,18 @@ async function EditVacancyContent({ params }: EditVacancyPageProps) {
           </Link>
         </div>
 
-        <VacancyForm
-          mode="edit"
-          eventId={vacancy.eventId}
-          vacancyId={vacancy.id}
-          initialValues={{
-            division: vacancy.division,
-            description: vacancy.description,
-            status: vacancy.status,
-            skillTags: vacancy.vacancySkills.map((vs) => vs.skill.name),
-          }}
-        />
+        <ResetOnHide>
+          {/* Keyed by the saved values so the form remounts with fresh data
+              when the record was changed elsewhere (useForm and the tags
+              state read their initial values only once). */}
+          <VacancyForm
+            key={JSON.stringify(initialValues)}
+            mode="edit"
+            eventId={vacancy.eventId}
+            vacancyId={vacancy.id}
+            initialValues={initialValues}
+          />
+        </ResetOnHide>
       </div>
   );
 }

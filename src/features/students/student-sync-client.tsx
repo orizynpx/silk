@@ -22,6 +22,9 @@ export function StudentSyncClient() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [summary, setSummary] = useState<StudentSyncSummary | null>(null);
+  // Bumped after a successful sync to remount FileInput, clearing the native
+  // value (bug: stale-form-state). router.refresh() keeps client state.
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -108,6 +111,8 @@ export function StudentSyncClient() {
       }
 
       setSummary(syncRes.data);
+      setSelectedFile(null);
+      setFileInputKey((k) => k + 1);
       toast.success("Sinkronisasi data mahasiswa selesai.");
       router.refresh();
     });
@@ -132,6 +137,7 @@ export function StudentSyncClient() {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <FileInput
+            key={fileInputKey}
             accept=".csv,text/csv"
             onChange={handleFileChange}
             disabled={isPending}

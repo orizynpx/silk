@@ -6,6 +6,7 @@ import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { uuidSchema } from "@/lib/validation";
 import { VacancyForm } from "@/features/vacancies/vacancy-form";
+import { ResetOnHide } from "@/components/shared/reset-on-hide";
 
 interface NewVacancyPageProps {
   params: Promise<{ eventId: string }>;
@@ -57,7 +58,9 @@ async function NewVacancyContent({ params }: NewVacancyPageProps) {
           </Link>
         </div>
 
-        <VacancyForm mode="create" eventId={event.id} />
+        <ResetOnHide>
+          <VacancyForm mode="create" eventId={event.id} />
+        </ResetOnHide>
       </div>
   );
 }

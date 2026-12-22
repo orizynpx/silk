@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireVerifiedOrganizerOrStudent } from "@/lib/auth/dal";
 import { getJakartaTodayDateString } from "@/lib/datetime";
 import { EventForm } from "@/features/events/event-form";
+import { ResetOnHide } from "@/components/shared/reset-on-hide";
 
 async function NewEventContent() {
   await requireVerifiedOrganizerOrStudent();
@@ -28,7 +29,9 @@ async function NewEventContent() {
           </Link>
         </div>
 
-        <EventForm mode="create" minDate={minDate} />
+        <ResetOnHide>
+          <EventForm mode="create" minDate={minDate} />
+        </ResetOnHide>
       </div>
   );
 }
