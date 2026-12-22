@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
 
 const PUBLIC_EXACT_PATHS = new Set<string>([
   "/login",
@@ -61,13 +62,8 @@ interface AuthClaims {
   user_metadata?: { role?: unknown };
 }
 
-function hasSupabaseAuthCookie(request: NextRequest): boolean {
-  return request.cookies
-    .getAll()
-    .some(
-      (cookie) =>
-        cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token")
-    );
+function requestHasSupabaseAuthCookie(request: NextRequest): boolean {
+  return hasSupabaseAuthCookie(request.cookies.getAll());
 }
 
 export async function proxy(request: NextRequest) {
@@ -96,7 +92,7 @@ export async function proxy(request: NextRequest) {
   if (
     !supabaseUrl ||
     !supabasePublishableKey ||
-    !hasSupabaseAuthCookie(request)
+    !requestHasSupabaseAuthCookie(request)
   ) {
     return handleUnauthenticated();
   }

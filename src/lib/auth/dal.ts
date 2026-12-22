@@ -5,7 +5,9 @@ import {
 } from "@prisma/client";
 import { cache } from "react";
 import { forbidden, redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface CurrentUser {
@@ -106,6 +108,8 @@ export function getOrganizerGateReason(user: CurrentUser): string | null {
 // requireRole/requireUser don't repeat the Supabase Auth + DB lookup.
 const resolveSessionUser = cache(async (): Promise<
   | { status: "unauthenticated" }
+  // Supabase Auth accepted the session but there is no matching User row.
+  | { status: "orphaned" }
   | { status: "blocked"; reason: string | null }
   | { status: "invalid_role" }
   | { status: "authenticated"; user: CurrentUser }
@@ -161,17 +165,16 @@ const resolveSessionUser = cache(async (): Promise<
     },
   });
 
+  // Never sign out in this function: it runs inside Server Components, where
+  // cookie writes are silently dropped, so the auth cookies would survive and
+  // the proxy would bounce /login back to the dashboard (redirect loop).
+  // Pages send invalid sessions to /auth/blocked, which signs out in a Route
+  // Handler where cookies can be cleared (see endInvalidSession()).
   if (!dbUser) {
-    await supabase.auth.signOut().catch(() => {});
-    return { status: "unauthenticated" };
+    return { status: "orphaned" };
   }
 
   if (dbUser.blockedAt !== null) {
-    // Do not sign out here: this runs inside Server Components, where cookie
-    // writes are silently dropped, so the auth cookies would survive and the
-    // proxy would bounce /login back to the dashboard (redirect loop).
-    // Pages send blocked users to /auth/blocked, which signs out in a Route
-    // Handler where cookies can be cleared (see endBlockedSession()).
     return { status: "blocked", reason: dbUser.blockReason };
   }
 
@@ -199,8 +202,17 @@ const resolveSessionUser = cache(async (): Promise<
   };
 });
 
-/** Route Handler that signs a blocked user out (cookies are writable there). */
+/**
+ * Route Handler that ends a session the server rejected (blocked, deleted or
+ * orphaned account) while auth cookies are still present. Cookies are
+ * writable there, unlike in Server Components.
+ */
 export const BLOCKED_SESSION_PATH = "/auth/blocked";
+
+async function requestHasSupabaseAuthCookie(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return hasSupabaseAuthCookie(cookieStore.getAll());
+}
 
 export function buildBlockedLoginPath(reason: string | null | undefined): string {
   const cleaned = reason?.trim();
@@ -210,32 +222,56 @@ export function buildBlockedLoginPath(reason: string | null | undefined): string
   return `/login?${new URLSearchParams({ alasan: cleaned }).toString()}`;
 }
 
+export interface EndInvalidSessionResult {
+  destination: string;
+  /** True when the caller must also expire the Supabase auth cookies. */
+  clearAuthCookies: boolean;
+}
+
 /**
- * Route Handler helper for /auth/blocked: if the current session belongs to a
- * blocked user, signs it out (clearing the auth cookies on the response) and
- * returns the /login path carrying the block reason read from the database.
- * Returns the role dashboard for an active user and /login otherwise.
+ * Route Handler helper for /auth/blocked. For any session the server rejects
+ * (blocked, deleted/unauthenticated with a leftover cookie, orphaned), signs
+ * out and asks the caller to expire the auth cookies, then returns /login —
+ * with the block reason from the database for blocked users. Returns the role
+ * dashboard for an active user.
  */
-export async function endBlockedSession(): Promise<string> {
+export async function endInvalidSession(): Promise<EndInvalidSessionResult> {
   const result = await resolveSessionUser();
 
-  if (result.status === "blocked") {
-    const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut().catch(() => {});
-    return buildBlockedLoginPath(result.reason);
-  }
-
   if (result.status === "authenticated") {
-    return getRoleDashboardPath(result.user.role);
+    return {
+      destination: getRoleDashboardPath(result.user.role),
+      clearAuthCookies: false,
+    };
   }
 
-  return "/login";
+  if (result.status === "invalid_role") {
+    return { destination: "/login", clearAuthCookies: false };
+  }
+
+  // signOut() can fail or return early (e.g. the Auth user no longer exists);
+  // the caller clears the cookies regardless, so /login is never bounced back.
+  try {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Ignored: cookies are expired by the caller.
+  }
+
+  return {
+    destination:
+      result.status === "blocked"
+        ? buildBlockedLoginPath(result.reason)
+        : "/login",
+    clearAuthCookies: true,
+  };
 }
 
 /**
  * Page/Server Component helper: returns the active signed-in user or null.
- * Blocked users are sent to /auth/blocked, which signs them out and redirects
- * to /login with the reason.
+ * Sessions the server rejects while auth cookies are still present (blocked,
+ * deleted or orphaned accounts) are sent to /auth/blocked, which signs them
+ * out and redirects to /login.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const result = await resolveSessionUser();
@@ -248,7 +284,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     forbidden();
   }
 
-  if (result.status === "unauthenticated") {
+  if (result.status === "unauthenticated" || result.status === "orphaned") {
+    if (await requestHasSupabaseAuthCookie()) {
+      redirect(BLOCKED_SESSION_PATH);
+    }
     return null;
   }
 
@@ -309,7 +348,7 @@ export async function requireVerifiedOrganizerOrStudent(): Promise<CurrentUser> 
 export async function getActionUser(): Promise<ActionAuthResult> {
   const result = await resolveSessionUser();
 
-  if (result.status === "unauthenticated") {
+  if (result.status === "unauthenticated" || result.status === "orphaned") {
     return {
       ok: false,
       code: "UNAUTHENTICATED",

@@ -45,7 +45,7 @@ vi.mock("@/lib/prisma", () => ({
 process.env.NEXT_PUBLIC_SUPABASE_URL ??= "http://supabase.test";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??= "test-key";
 
-const { getCurrentUser, requireUser, endBlockedSession, buildBlockedLoginPath } =
+const { getCurrentUser, requireUser, endInvalidSession, buildBlockedLoginPath } =
   await import("@/lib/auth/dal");
 const { GET: blockedRoute } = await import("@/app/auth/blocked/route");
 const { proxy } = await import("@/proxy");
@@ -114,16 +114,17 @@ describe("blocked user session (bug: blocked-user-redirect-loop)", () => {
     });
   });
 
-  describe("endBlockedSession / GET /auth/blocked", () => {
+  describe("endInvalidSession / GET /auth/blocked", () => {
     it("signs out and returns /login with the reason read from the database", async () => {
       signedInAsAuthUser();
       findUnique.mockResolvedValue(
         dbUser({ blockedAt: new Date(), blockReason: "  Pelanggaran aturan  " })
       );
 
-      await expect(endBlockedSession()).resolves.toBe(
-        "/login?alasan=Pelanggaran+aturan"
-      );
+      await expect(endInvalidSession()).resolves.toEqual({
+        destination: "/login?alasan=Pelanggaran+aturan",
+        clearAuthCookies: true,
+      });
       expect(signOut).toHaveBeenCalledTimes(1);
     });
 
@@ -131,7 +132,10 @@ describe("blocked user session (bug: blocked-user-redirect-loop)", () => {
       signedInAsAuthUser();
       findUnique.mockResolvedValue(dbUser({ blockedAt: new Date() }));
 
-      await expect(endBlockedSession()).resolves.toBe("/login");
+      await expect(endInvalidSession()).resolves.toEqual({
+        destination: "/login",
+        clearAuthCookies: true,
+      });
       expect(signOut).toHaveBeenCalledTimes(1);
     });
 
@@ -139,14 +143,10 @@ describe("blocked user session (bug: blocked-user-redirect-loop)", () => {
       signedInAsAuthUser();
       findUnique.mockResolvedValue(dbUser());
 
-      await expect(endBlockedSession()).resolves.toBe("/student/dashboard");
-      expect(signOut).not.toHaveBeenCalled();
-    });
-
-    it("sends a visitor without a session to /login", async () => {
-      getUser.mockResolvedValue({ data: { user: null }, error: null });
-
-      await expect(endBlockedSession()).resolves.toBe("/login");
+      await expect(endInvalidSession()).resolves.toEqual({
+        destination: "/student/dashboard",
+        clearAuthCookies: false,
+      });
       expect(signOut).not.toHaveBeenCalled();
     });
 
